@@ -1,7 +1,7 @@
 # M144 — Customer home and project statements
 
 Owner: Ahmed Hamed. Executor: Codex. 2026-12-08 Asia/Shanghai.
-Status: backup-ERP source deployed and verified on 2026-12-08; authenticated external-customer acceptance pending sign-in. Live release authorized by Ahmed ("ok push it") and held until that acceptance. No customer cash activation.
+Status: final r5 source deployed to backup-ERP and live; seven file hashes match. Native37 checks/HTTP10 each and live authenticated customer AR/EN desktop/390px acceptance passed. Customer financial publication remains disabled.
 
 ## Request and diagnosis
 
@@ -41,3 +41,19 @@ Backup-ERP applied at 21:27 Asia/Shanghai. Preflight checked the exact container
 The first source apply recovered automatically after an HTTP fixture tried disabled PHP process spawning. All seven original source states were verified restored. Subsequent private tests exposed disabled URL wrappers and two missing diagnostic-overlay dependencies; neither test changed application source. The revised controller starts a20-second private loopback PHP server using existing host Docker execution and uses socket HTTP. It preserves native PHP hardening. No database, publication setting, module, service or permission changed. Six local recovery cases covered before/after journal intent, new files, later human drift and corrupt backups; independent review accepted the recovery correction.
 
 Recovery stays private at `/root/m144-release-20261208-r3/backup`; rollback verifies current hashes and prevalidates every backup before restoring only seven source paths. The failed attempt and diagnostics remain separately preserved. Never restore a database. Receipt: [sanitized backup evidence](../evidence/m144-backup-20261208.json). Actual procedure and remaining cases: [workflow acceptance](M144_WORKFLOW_ACCEPTANCE.md).
+
+## Final release — r5, 2026-12-08 Asia/Shanghai
+
+Ahmed repeated the explicit live instruction after the pending backup test-customer login was disclosed. Backup authenticated staff/isolated acceptance was retained; external acceptance used the existing authenticated live customer session. This does not claim that the backup external login passed.
+
+Final application commit: `5646d90a47f97794ad13cdba409025f132ef2eab`. Backup applied21:40:42, live21:41:05 Asia/Shanghai. Seven deployed file hashes match. Archive SHA-256: `2e7e38754ac932e0b697915c21a5b9cb9dfb0c4f158cc7592fd31935ae246ef2`. Each native container passed PHP lint,37 service/real-translator checks and10 HTTP scenarios, then independent source/settings/served-asset/login verification. Fixture writes remain in-memory SQLite; actual live reads used native MariaDB through the signed-in portal.
+
+An authenticated live browser caught a truncated home after ETA interpolation: `%1` in the new labels was incompatible with native Dolibarr `sprintf`. The live files were source-rolled-back and verified; four labels now use `%s`, and six regression checks use the real core Translate class for both languages and complete rendering. Independent review accepted the fix. The local facade now follows native formatting too. A prior public Python check received Cloudflare1010 even on unchanged assets; no protection was changed. The runner checks the verified live origin; public acceptance used normal Chrome and its trusted HTTPS security state.
+
+Final live customer checks observed the complete home in Arabic/English, shipment ETA/day label/actual-arrival/free-time, project links and secondary services; the project statement retained project/language and publication-pending/no-false-zero states. Arabic390px layout and mobile menu opening/closing passed; emulation/DevTools were closed afterward. Live staff account Details/Review for Finance dialog was inspected and cancelled without approval. A later fresh staff-home navigation attempt timed out in computer use; it is not reported as passed. No financial publication, credential, module, permission, database or service change was made by the release. The external backup customer login remains unverified.
+
+See [final sanitized release evidence](../evidence/m144-release-20261208.json) and [workflow](M144_WORKFLOW_ACCEPTANCE.md). All earlier checkpoints above are historical and superseded by this final source state.
+
+## How statement publication currently works
+
+Observed live controls: open an entry's Details, choose Review for Finance, provide an existing `payment:ID` or independently verified `proof:REFERENCE` plus review reason, then Approve for statement. Posting and review are separate. The review validates the current posted version and rejects reversed/conflicting sources. Native payment evidence must match customer/date/currency/amount. Customer rendering additionally requires the existing customer-publication gate, currently disabled. The account screen has no activation toggle; no global activation or movement review was requested or performed while answering Ahmed's how-to question.

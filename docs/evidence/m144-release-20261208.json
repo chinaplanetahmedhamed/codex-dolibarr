@@ -1,0 +1,101 @@
+{
+  "mission": "M144",
+  "date": "2026-12-08",
+  "timezone": "Asia/Shanghai",
+  "source_commit": "5646d90a47f97794ad13cdba409025f132ef2eab",
+  "release_controller_commit": "4a44c0e5",
+  "authorization": "Ahmed: ok push to live, repeated after disclosure of pending backup test-customer login",
+  "receipts": {
+    "backup": {
+      "artifact_sha256": "2e7e38754ac932e0b697915c21a5b9cb9dfb0c4f158cc7592fd31935ae246ef2",
+      "at_utc": "2026-12-08T13:40:42.985792+00:00",
+      "browser_acceptance": "pending",
+      "container": "ed2c8761e65a0f9a7747eec302823e4e4dec9e2c769fd01db7b2fd6872bd3fed",
+      "database_mutations": false,
+      "files": {
+        "chinaplanetcustomercenter/balance.php": "6cd4ef32ad514ba909b359e8d778308bf1fdf8bc23e4d1d4ade59b93437ae4ae",
+        "chinaplanetcustomercenter/board.php": "e79c43e27ad86508130b431e661f4455ce06bb7738c5bc9f88c8c447231b9f6d",
+        "chinaplanetcustomercenter/css/customer_home.css": "606d72fb5bb4e21e8d0682fa889ed67b85332bcdc3bc7c21e25d205846051138",
+        "chinaplanetcustomercenter/langs/ar_SA/chinaplanetcustomercenter.lang": "2c78f7872502b6704f2263aa30525fb0bb0cf4099785b983a9b18a3335e48897",
+        "chinaplanetcustomercenter/langs/en_US/chinaplanetcustomercenter.lang": "b7d100e3b84a831f04f07fb5b6364f751140fc9b30904f9fc5d32e4805668f82",
+        "chinaplanetcustomercenter/lib/customer_home.lib.php": "3ebea14d932957538fb43fce1aa55f706bbdd05954d1301b1635fce85870df12",
+        "chinaplanetcustomercenter/lib/financial.lib.php": "dadbd3fb669d78ffb5bd34d87261b9c7b405eea74533f0fb562837a022e02194"
+      },
+      "recovery": "/root/m144-release-20261208-r5/backup",
+      "restart": false,
+      "settings_mutations": false,
+      "source_commit": "5646d90a47f97794ad13cdba409025f132ef2eab",
+      "status": "SOURCE_VERIFIED",
+      "target": "backup",
+      "tests": {
+        "http_scenarios": 10,
+        "storage": "in-memory SQLite; no native DB fixture writes",
+        "unit_checks": 37,
+        "workspace": "/tmp/m144-20261208-r5-ed2c8761e65a"
+      },
+      "web": {
+        "anonymous_login_required": true,
+        "served_css_sha256": "606d72fb5bb4e21e8d0682fa889ed67b85332bcdc3bc7c21e25d205846051138",
+        "transport": "public TLS"
+      }
+    },
+    "live": {
+      "artifact_sha256": "2e7e38754ac932e0b697915c21a5b9cb9dfb0c4f158cc7592fd31935ae246ef2",
+      "at_utc": "2026-12-08T13:41:05.556701+00:00",
+      "browser_acceptance": "pending",
+      "container": "06275ef163d77db472886ec5a09cbafde062a007dbced035c78b9c71e62eb004",
+      "database_mutations": false,
+      "files": {
+        "chinaplanetcustomercenter/balance.php": "6cd4ef32ad514ba909b359e8d778308bf1fdf8bc23e4d1d4ade59b93437ae4ae",
+        "chinaplanetcustomercenter/board.php": "e79c43e27ad86508130b431e661f4455ce06bb7738c5bc9f88c8c447231b9f6d",
+        "chinaplanetcustomercenter/css/customer_home.css": "606d72fb5bb4e21e8d0682fa889ed67b85332bcdc3bc7c21e25d205846051138",
+        "chinaplanetcustomercenter/langs/ar_SA/chinaplanetcustomercenter.lang": "2c78f7872502b6704f2263aa30525fb0bb0cf4099785b983a9b18a3335e48897",
+        "chinaplanetcustomercenter/langs/en_US/chinaplanetcustomercenter.lang": "b7d100e3b84a831f04f07fb5b6364f751140fc9b30904f9fc5d32e4805668f82",
+        "chinaplanetcustomercenter/lib/customer_home.lib.php": "3ebea14d932957538fb43fce1aa55f706bbdd05954d1301b1635fce85870df12",
+        "chinaplanetcustomercenter/lib/financial.lib.php": "dadbd3fb669d78ffb5bd34d87261b9c7b405eea74533f0fb562837a022e02194"
+      },
+      "recovery": "/root/m144-release-20261208-r5/live",
+      "restart": false,
+      "settings_mutations": false,
+      "source_commit": "5646d90a47f97794ad13cdba409025f132ef2eab",
+      "status": "SOURCE_VERIFIED",
+      "target": "live",
+      "tests": {
+        "http_scenarios": 10,
+        "storage": "in-memory SQLite; no native DB fixture writes",
+        "unit_checks": 37,
+        "workspace": "/tmp/m144-20261208-r5-06275ef163d7"
+      },
+      "web": {
+        "anonymous_login_required": true,
+        "served_css_sha256": "606d72fb5bb4e21e8d0682fa889ed67b85332bcdc3bc7c21e25d205846051138",
+        "transport": "canonical origin loopback; public TLS browser acceptance separate"
+      }
+    }
+  },
+  "acceptance": {
+    "hash_parity": "Seven application file hashes identical on backup/live; independently verified",
+    "native_each": "37 service/real-Translate checks and10 loopback HTTP scenarios; lint passed",
+    "live_public_browser": "Authenticated customer home complete in Arabic/English; owned project statement preserves project/language and displays publication pending without false zero; native Chrome trusted HTTPS",
+    "live_phone": "390px responsive Arabic home observed; mobile menu opens/closes; desktop restored",
+    "staff": "Authenticated live account Details and Review for Finance dialog inspected read-only; no approval submitted. Fresh post-release staff home navigation attempt timed out in computer-use tool and is not reported as passed. Earlier backup staff-home GET passed.",
+    "backup_external_customer": "Saved credential rejected; not completed. Repeated explicit live release instruction followed with existing authenticated live customer acceptance.",
+    "financial_publication": "Existing customer activation remains off. Release did not approve/withdraw movements, rewrite data/settings or restart services."
+  },
+  "recovery": {
+    "live": "/root/m144-release-20261208-r5/live; source-only guarded rollback",
+    "backup": "/root/m144-release-20261208-r5/backup; to return fully to pre-M144 source, undo r5 then original r3 backup release",
+    "observed": "First live attempt automatically recovered on Cloudflare1010 denial of Python public checks. Next attempt explicitly source-rolled-back after browser found ETA sprintf ValueError. Both recoveries verified; final r5 corrects native labels.",
+    "public_transport": "Cloudflare1010 also denied unchanged Python asset requests. No protection changed; live origin hash/login checked internally and public trusted TLS/function checked through normal native browser."
+  },
+  "publication_help": {
+    "route": "/custom/chinaplanetoperations/tasks/account.php",
+    "observed_controls": "Details > Review for Finance > Payment ID or proof reference + Review reason > Approve for statement",
+    "reference_formats": [
+      "payment:ID",
+      "proof:REFERENCE"
+    ],
+    "customer_gate": "CPCC_BOARD_CASH_CUSTOMER_ENABLED is separate from per-entry review and remains disabled; this route has no customer activation toggle",
+    "write_actions_performed": false
+  }
+}
