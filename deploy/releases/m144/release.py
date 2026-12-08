@@ -15,7 +15,7 @@ import tarfile
 import tempfile
 import urllib.request
 
-ROOT = Path('/root/m144-release-20261208-r2')
+ROOT = Path('/root/m144-release-20261208-r3')
 INBOX = Path('/home/codex-deploy/staging-inbox/m144-release-20261208')
 PUBLIC = Path('/var/lib/codex-m144-release')
 SOURCE = 'ed9df69c97092906a226934a7002eba66a17e251'
@@ -161,7 +161,7 @@ def native_tests(container):
         members = archive.getmembers()
         need(len(members) == len(TESTS) and {m.name for m in members} == TESTS, 'Test bundle allowlist failed')
         need(all(m.isfile() and m.size < 500000 for m in members), 'Unsafe test bundle member')
-    tmp = '/tmp/m144-20261208-r2-'+container[:12]
+    tmp = '/tmp/m144-20261208-r3-'+container[:12]
     # Unique, root-private fixture workspace; custom/ points only at this target's deployed code.
     call(['docker','exec',container,'mkdir','-m','700',tmp])
     call(['docker','exec','-i',container,'tar','-xz','-C',tmp], bundle.read_bytes())

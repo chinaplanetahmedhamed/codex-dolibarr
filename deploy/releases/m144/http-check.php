@@ -5,10 +5,16 @@ $port = 18444;
 function m144Require($condition) { if (!$condition) throw new RuntimeException('Synthetic HTTP acceptance failed'); }
 function m144Get($query) {
     global $port;
-    $context = stream_context_create(['http'=>['ignore_errors'=>true,'timeout'=>5]]);
-    $body = file_get_contents('http://127.0.0.1:'.$port.'/custom/chinaplanetcustomercenter/balance.php?'.$query, false, $context);
-    m144Require($body !== false && strpos(implode("\n",$http_response_header), 'X-M144-Fixture: synthetic-only') !== false);
-    preg_match('~HTTP/\S+ (\d+)~', $http_response_header[0], $match);
+    $socket = stream_socket_client('tcp://127.0.0.1:'.$port, $error, $message, 5);
+    m144Require(is_resource($socket));
+    stream_set_timeout($socket, 5);
+    $path = '/custom/chinaplanetcustomercenter/balance.php?'.$query;
+    fwrite($socket, "GET ".$path." HTTP/1.0\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
+    $response = stream_get_contents($socket); fclose($socket);
+    m144Require(is_string($response) && strpos($response, "\r\n\r\n") !== false);
+    [$headers,$body] = explode("\r\n\r\n", $response, 2);
+    m144Require(stripos($headers, 'X-M144-Fixture: synthetic-only') !== false);
+    preg_match('~HTTP/\S+ (\d+)~', $headers, $match);
     m144Require(strpos($body,'Fatal error') === false && strpos($body,'Warning:') === false);
     return [(int)$match[1],$body];
 }
