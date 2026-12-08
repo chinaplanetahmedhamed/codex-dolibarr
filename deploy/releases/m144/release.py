@@ -15,7 +15,7 @@ import tarfile
 import tempfile
 import urllib.request
 
-ROOT = Path('/root/m144-release-20261208')
+ROOT = Path('/root/m144-release-20261208-r2')
 INBOX = Path('/home/codex-deploy/staging-inbox/m144-release-20261208')
 PUBLIC = Path('/var/lib/codex-m144-release')
 SOURCE = 'ed9df69c97092906a226934a7002eba66a17e251'
@@ -161,7 +161,7 @@ def native_tests(container):
         members = archive.getmembers()
         need(len(members) == len(TESTS) and {m.name for m in members} == TESTS, 'Test bundle allowlist failed')
         need(all(m.isfile() and m.size < 500000 for m in members), 'Unsafe test bundle member')
-    tmp = '/tmp/m144-20261208-'+container[:12]
+    tmp = '/tmp/m144-20261208-r2-'+container[:12]
     # Unique, root-private fixture workspace; custom/ points only at this target's deployed code.
     call(['docker','exec',container,'mkdir','-m','700',tmp])
     call(['docker','exec','-i',container,'tar','-xz','-C',tmp], bundle.read_bytes())
@@ -172,8 +172,16 @@ def native_tests(container):
     http = (ROOT/'http-check.php').read_bytes()
     need(digest(http) == manifest['http_check_sha256'], 'HTTP test checksum failed')
     http = http.replace(b'FIXTURE_ROOT', tmp.encode())
-    output = call(['docker','exec','-i',container,'php'], http)
-    need(b'M144_HTTP_NATIVE_PASS 10' in output, 'Native fixture HTTP test failed')
+    # PHP process spawning is disabled in native images. Keep those protections intact.
+    probe = b"<?php $s=@stream_socket_client('tcp://127.0.0.1:18444',$e,$m,.1);if($s){fclose($s);exit(1);}"
+    call(['docker','exec','-i',container,'php'], probe)
+    server = subprocess.Popen(['docker','exec','-w',tmp,container,'timeout','20s','php','-S','127.0.0.1:18444','-t',tmp,tmp+'/deploy/tests/fixtures/m144_router.php'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        output = call(['docker','exec','-i',container,'php'], http)
+        need(b'M144_HTTP_NATIVE_PASS 10' in output, 'Native fixture HTTP test failed')
+    finally:
+        # The private server has an intrinsic 20-second lifetime; no unknown PID is killed.
+        server.wait(timeout=25)
     return {'unit_checks':31,'http_scenarios':10,'storage':'in-memory SQLite; no native DB fixture writes','workspace':tmp}
 
 def web_check(env, content):
