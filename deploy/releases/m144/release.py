@@ -15,10 +15,10 @@ import tarfile
 import tempfile
 import urllib.request
 
-ROOT = Path('/root/m144-release-20261208-r4')
+ROOT = Path('/root/m144-release-20261208-r5')
 INBOX = Path('/home/codex-deploy/staging-inbox/m144-release-20261208')
 PUBLIC = Path('/var/lib/codex-m144-release')
-SOURCE = 'ed9df69c97092906a226934a7002eba66a17e251'
+SOURCE = '5646d90a47f97794ad13cdba409025f132ef2eab'
 APP = {
     'chinaplanetcustomercenter/balance.php',
     'chinaplanetcustomercenter/board.php',
@@ -161,14 +161,14 @@ def native_tests(container):
         members = archive.getmembers()
         need(len(members) == len(TESTS) and {m.name for m in members} == TESTS, 'Test bundle allowlist failed')
         need(all(m.isfile() and m.size < 500000 for m in members), 'Unsafe test bundle member')
-    tmp = '/tmp/m144-20261208-r4-'+container[:12]
+    tmp = '/tmp/m144-20261208-r5-'+container[:12]
     # Unique, root-private fixture workspace; custom/ points only at this target's deployed code.
     call(['docker','exec',container,'mkdir','-m','700',tmp])
     call(['docker','exec','-i',container,'tar','-xz','-C',tmp], bundle.read_bytes())
     call(['docker','exec',container,'ln','-s','/var/www/html/custom',tmp+'/custom'])
     call(['docker','exec',container,'ln','-s','/var/www/html',tmp+'/htdocs'])
     output = call(['docker','exec','-w',tmp,container,'php','deploy/tests/test_m144_customer_home.php'])
-    need(b'M144 PASS 31 checks' in output, 'Native unit test failed')
+    need(b'M144 PASS 37 checks' in output, 'Native unit test failed')
     http = (ROOT/'http-check.php').read_bytes()
     need(digest(http) == manifest['http_check_sha256'], 'HTTP test checksum failed')
     http = http.replace(b'FIXTURE_ROOT', tmp.encode())
@@ -182,7 +182,7 @@ def native_tests(container):
     finally:
         # The private server has an intrinsic 20-second lifetime; no unknown PID is killed.
         server.wait(timeout=25)
-    return {'unit_checks':31,'http_scenarios':10,'storage':'in-memory SQLite; no native DB fixture writes','workspace':tmp}
+    return {'unit_checks':37,'http_scenarios':10,'storage':'in-memory SQLite; no native DB fixture writes','workspace':tmp}
 
 def web_check(env, content):
     host = 'backup-erp.visiontrading.biz' if env == 'backup' else 'erp.visiontrading.biz'
@@ -263,7 +263,7 @@ def main():
         return
     need(not folder.exists(), 'Existing release state; inspect or use explicit verify/rollback')
     for relative, target in manifest['files'].items():
-        need(current(safe(root, relative)) == target['before_sha256'], 'Baseline drift: '+relative)
+        need(current(safe(root, relative)) == manifest['targets'][env]['files'][relative], 'Baseline drift: '+relative)
     need(current(safe(root, 'chinaplanetcustomercenter/lib/board_cash_statement.lib.php')) == manifest['targets'][env]['files']['chinaplanetcustomercenter/lib/board_cash_statement.lib.php'], 'Cash projection dependency changed')
     folder.mkdir(mode=0o700)
     state = {'status':'PREPARED','changed':[],'original':{},'settings_before':flag_snapshot(container),'source_commit':SOURCE,'artifact_sha256':manifest['artifact_sha256'],'at_utc':datetime.datetime.now(datetime.timezone.utc).isoformat()}
@@ -275,7 +275,7 @@ def main():
             target = folder/'before'/relative
             target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
             target.write_bytes(data)
-            need(digest(target.read_bytes()) == manifest['files'][relative]['before_sha256'], 'Backup readback failed')
+            need(digest(target.read_bytes()) == manifest['targets'][env]['files'][relative], 'Backup readback failed')
             state['original'][relative] = {'sha256':digest(data),'uid':st.st_uid,'gid':st.st_gid,'mode':stat.S_IMODE(st.st_mode)}
         else:
             state['original'][relative] = None
@@ -283,7 +283,7 @@ def main():
     try:
         for relative in ORDER:
             path = safe(root, relative)
-            need(current(path) == manifest['files'][relative]['before_sha256'], 'Concurrent source change')
+            need(current(path) == manifest['targets'][env]['files'][relative], 'Concurrent source change')
             original = state['original'][relative]
             parent = path.parent.stat()
             # Durable intent precedes replacement: recovery accepts before/after bytes.
