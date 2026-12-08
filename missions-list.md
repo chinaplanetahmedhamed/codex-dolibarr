@@ -82,3 +82,5 @@ Owner Ahmed Hamed; executor Codex. Authorized one-record, reversible production 
 ## M144 — Customer home and statements, 2026-12-08
 
 Owner Ahmed Hamed; executor Codex. Local repair of project statement scope and external home redesign using existing approved finance/shipment sources. [Mission](docs/MISSIONS/M144_CUSTOMER_HOME_STATEMENTS.md). Local31 checks/HTTP10 and AR390px/desktop verified; independent correctness review resolutions passed. Live diagnosis read-only; customer publication and release are separate.
+
+M144 release checkpoint2026-12-08: Ahmed authorized backup/live. Seven-file source deployed on canonical backup-ERP; native lint/service31/HTTP10, independent hashes/settings/TLS and authenticated staff GET passed. External-customer sign-in/desktop/mobile acceptance pending; live not deployed. [Receipt](docs/evidence/m144-backup-20261208.json), [workflow](docs/MISSIONS/M144_WORKFLOW_ACCEPTANCE.md). No financial publication or settings changes.

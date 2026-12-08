@@ -1,7 +1,7 @@
 # M144 — Customer home and project statements
 
 Owner: Ahmed Hamed. Executor: Codex. 2026-12-08 Asia/Shanghai.
-Status: implemented and tested locally; runtime release pending. Production inspection was read-only; no release or customer cash activation.
+Status: backup-ERP source deployed and verified on 2026-12-08; authenticated external-customer acceptance pending sign-in. Live release authorized by Ahmed ("ok push it") and held until that acceptance. No customer cash activation.
 
 ## Request and diagnosis
 
@@ -30,3 +30,14 @@ Local evidence: 31 synthetic SQL/renderer checks, 10 HTTP scenarios, M029 native
 Browser fixture checks covered Arabic 390px RTL and desktop, English reviewed-cash/empty/failure states and mobile menu. Arabic project navigation retained its language and project identity; viewport bounds showed 390px content within390px. Financial examples, dates and customer names are synthetic. This is presentation/service acceptance, not signed-in native ERP or MariaDB acceptance. A fresh hosted staff/customer check on backup-ERP and explicit release approval remain necessary before deployment. No production financial rows, settings, documents, schema or services changed.
 
 The canonical shared DESIGN.md was absent at inspection. This scoped page reuses the incumbent portal palette/components; no global redesign contract or skill update was introduced. See the scoped [design notes](../design/M144_CUSTOMER_HOME.md).
+
+
+## Authorized release checkpoint — 2026-12-08 Asia/Shanghai
+
+Ahmed's "ok push it" authorizes this bounded release to backup-ERP and live, including recovery; no additional release approval is requested. Immutable application source is `ed9df69c97092906a226934a7002eba66a17e251`, seven files only. Archive SHA-256: `72530f95817c85b6eb6793fed4e0900a1d009b2a6f0dcee34aabb8324888a6e7`. Release/controller code is published on `codex/customer-home-statements`.
+
+Backup-ERP applied at 21:27 Asia/Shanghai. Preflight checked the exact container/image, canonical custom volume, localhost18088 isolation, seven baseline hashes and unchanged cash-projection dependency. Four changed PHP files passed native lint; 31 service checks and10 HTTP fixture scenarios passed within native PHP8.2.32. All seven deployed hashes, TLS-served CSS and anonymous authentication were verified twice; Mac-side CSS hash also matched. Native fixtures use in-memory SQLite and loopback only, not MariaDB/customer fixtures. Fresh authenticated staff GET rendered the normal staff dashboard. External-customer hosted desktop/mobile acceptance remains pending login, so production was not applied.
+
+The first source apply recovered automatically after an HTTP fixture tried disabled PHP process spawning. All seven original source states were verified restored. Subsequent private tests exposed disabled URL wrappers and two missing diagnostic-overlay dependencies; neither test changed application source. The revised controller starts a20-second private loopback PHP server using existing host Docker execution and uses socket HTTP. It preserves native PHP hardening. No database, publication setting, module, service or permission changed. Six local recovery cases covered before/after journal intent, new files, later human drift and corrupt backups; independent review accepted the recovery correction.
+
+Recovery stays private at `/root/m144-release-20261208-r3/backup`; rollback verifies current hashes and prevalidates every backup before restoring only seven source paths. The failed attempt and diagnostics remain separately preserved. Never restore a database. Receipt: [sanitized backup evidence](../evidence/m144-backup-20261208.json). Actual procedure and remaining cases: [workflow acceptance](M144_WORKFLOW_ACCEPTANCE.md).

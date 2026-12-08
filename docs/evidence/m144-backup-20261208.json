@@ -1,0 +1,39 @@
+{
+  "artifact_sha256": "72530f95817c85b6eb6793fed4e0900a1d009b2a6f0dcee34aabb8324888a6e7",
+  "at_utc": "2026-12-08T13:27:14.138135+00:00",
+  "browser_acceptance": "pending",
+  "container": "ed2c8761e65a0f9a7747eec302823e4e4dec9e2c769fd01db7b2fd6872bd3fed",
+  "database_mutations": false,
+  "files": {
+    "chinaplanetcustomercenter/balance.php": "6cd4ef32ad514ba909b359e8d778308bf1fdf8bc23e4d1d4ade59b93437ae4ae",
+    "chinaplanetcustomercenter/board.php": "e79c43e27ad86508130b431e661f4455ce06bb7738c5bc9f88c8c447231b9f6d",
+    "chinaplanetcustomercenter/css/customer_home.css": "606d72fb5bb4e21e8d0682fa889ed67b85332bcdc3bc7c21e25d205846051138",
+    "chinaplanetcustomercenter/langs/ar_SA/chinaplanetcustomercenter.lang": "22b74c73fba4628b9c218c6787bef54021f0278b64fce7c53904dbdb7b45138e",
+    "chinaplanetcustomercenter/langs/en_US/chinaplanetcustomercenter.lang": "188e5b6131a35a8d20c51bcd5bc02b5d82e1fbf450138fb65ba1d3bd8efcfb72",
+    "chinaplanetcustomercenter/lib/customer_home.lib.php": "3ebea14d932957538fb43fce1aa55f706bbdd05954d1301b1635fce85870df12",
+    "chinaplanetcustomercenter/lib/financial.lib.php": "dadbd3fb669d78ffb5bd34d87261b9c7b405eea74533f0fb562837a022e02194"
+  },
+  "recovery": "/root/m144-release-20261208-r3/backup",
+  "restart": false,
+  "settings_mutations": false,
+  "source_commit": "ed9df69c97092906a226934a7002eba66a17e251",
+  "status": "SOURCE_VERIFIED",
+  "target": "backup",
+  "tests": {
+    "http_scenarios": 10,
+    "storage": "in-memory SQLite; no native DB fixture writes",
+    "unit_checks": 31,
+    "workspace": "/tmp/m144-20261208-r3-ed2c8761e65a"
+  },
+  "web": {
+    "anonymous_login_required": true,
+    "served_css_sha256": "606d72fb5bb4e21e8d0682fa889ed67b85332bcdc3bc7c21e25d205846051138"
+  },
+  "independent_verify": "Passed: seven source hashes, unchanged publication flags, TLS CSS hash, anonymous login gate",
+  "authenticated_staff": "Observed fresh GET of backup customer-center staff dashboard after deployment; normal content and navigation",
+  "authenticated_customer": "Pending: saved synthetic customer credential rejected; manual sign-in requested. No session fabrication or credential changes.",
+  "production": "Not deployed; waiting for backup external-customer acceptance",
+  "first_attempt": "Source-only automatic rollback verified after native fixture used disabled PHP proc_open. Controller now runs timed loopback server through existing Docker execution and socket HTTP; PHP hardening unchanged.",
+  "timezone": "Asia/Shanghai",
+  "at_local": "2026-12-08T21:27:14+08:00"
+}
