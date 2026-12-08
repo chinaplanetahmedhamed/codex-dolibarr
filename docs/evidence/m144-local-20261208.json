@@ -1,0 +1,29 @@
+{
+  "mission": "M144",
+  "environment": "local synthetic SQLite + PHP8.3.21 + CUA browser",
+  "baseline_commit": "5939654de89a862d5d82c4c2084dd30d41727cf9",
+  "checks": {
+    "unit": 31,
+    "http_scenarios": 10,
+    "funds_regression": "passed",
+    "multicurrency_regression": "passed",
+    "design_detector": [],
+    "M031": "baseline source-contract failure in unchanged documents.php"
+  },
+  "browser": {
+    "arabic_phone_css_width": 390,
+    "arabic_phone_scroll_width": 390,
+    "arabic_desktop": "observed",
+    "english_reviewed_cash_empty_failure": "observed",
+    "project_link_arabic_language": "observed",
+    "mobile_menu": "observed"
+  },
+  "independent_review": "three findings resolved; no actionable issues in resolutions",
+  "not_performed": [
+    "native MariaDB validation",
+    "hosted deployment",
+    "customer finance activation",
+    "financial publication"
+  ],
+  "privacy": "synthetic fixtures only; private production diagnosis is outside Git"
+}

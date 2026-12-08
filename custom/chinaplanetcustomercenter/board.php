@@ -17,6 +17,11 @@ $is_external = !empty($scope['is_external']);
 $socid = cpcc_portal_customer_scope_id($db, $user, GETPOSTINT('socid'));
 $currencyFallback = cpcc_financial_currency(!empty($conf->currency) ? $conf->currency : 'USD');
 $customerName = $socid > 0 ? cpcc_portal_customer_name($db, $socid) : '';
+if ($is_external) {
+    require_once __DIR__.'/lib/customer_home.lib.php';
+    cpcc_render_customer_home($db, $conf, $user, $customerName);
+    return;
+}
 $summary = $socid > 0 ? cpcc_financial_summary($db, $socid, $currencyFallback) : array();
 $internalQuery = !$is_external && $socid > 0 ? 'socid='.$socid.'&' : '';
 $activeShipmentsUrl = cpcc_portal_scoped_url('/chinaplanetlogistics/list.php', $is_external, $socid, array('status'=>'active'));

@@ -138,3 +138,7 @@ M137: shipping validity local candidate in custom/chinaplanetshippingprices; edi
 ## M143 operational checkpoint — 2026-12-02 Asia/Shanghai
 
 Logistics remains the shipment owner at `custom/chinaplanetlogistics/`; Customer Center remains the portal projection owner. One explicitly approved duplicate-record visibility correction was persisted in production using the existing customer_visible flag. No module version, source, schema, status, finance or document changed. Database readback passed; fresh customer browser acceptance is pending an expired session. Local/backup data were not modified. See [M143](docs/MISSIONS/M143_DUPLICATE_SHIPMENT_VISIBILITY.md). Customer identities and recovery snapshots are excluded from Git.
+
+## M144 — customer home and project statements, 2026-12-08
+
+Customer Center owns the external home at `board.php` through `lib/customer_home.lib.php` and `css/customer_home.css`. It reuses Logistics facts and existing approved financial projections. `balance.php` now validates/preserves native project scope; `financial.lib.php` scopes unpaid-invoice summaries. Local31 checks/HTTP10, existing funds/multi-currency checks and AR/EN fixture layouts passed; independent review resolutions verified. Production was inspected read-only; code deployment, customer cash activation and financial publication were not performed. [Mission](docs/MISSIONS/M144_CUSTOMER_HOME_STATEMENTS.md).

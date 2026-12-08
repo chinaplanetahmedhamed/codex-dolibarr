@@ -1,5 +1,13 @@
 <?php
 
+/** Keep customer publication separate from staff cash/reporting activation. */
+function cpcc_customer_cash_published($conf)
+{
+    return !empty($conf->global->CPO_ACCOUNT_STATEMENTS_ENABLED)
+        && !empty($conf->global->CPO_ACCOUNT_FINANCE_LINK_ENABLED)
+        && !empty($conf->global->CPCC_BOARD_CASH_CUSTOMER_ENABLED);
+}
+
 function cpcc_financial_schema_ready($db)
 {
     $resql = $db->query("SHOW TABLES LIKE '".$db->escape(MAIN_DB_PREFIX."cpcc_financial_entry")."'");
@@ -553,7 +561,7 @@ function cpcc_financial_summary($db, $socid, $currencyFallback, $projectid = 0, 
             $summary[$currency]['future_services'] += $remaining;
         }
     }
-    foreach (cpcc_financial_unpaid_invoices($db, $socid, $currencyFallback, 0, $asOf) as $invoice) {
+    foreach (cpcc_financial_unpaid_invoices($db, $socid, $currencyFallback, (int)$projectid, $asOf) as $invoice) {
         $currency = $invoice['currency'];
         if (!isset($summary[$currency])) $summary[$currency] = cpcc_financial_empty_summary();
         $summary[$currency]['unpaid_invoices'] += (float) $invoice['remaining'];

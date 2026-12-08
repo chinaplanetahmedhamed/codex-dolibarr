@@ -78,3 +78,7 @@ M121 managedposition2026-11-03: [report](docs/REPORTS/M121_MANAGED_POSITION_2026
 ## M143 — Duplicate shipment visibility correction, 2026-12-02
 
 Owner Ahmed Hamed; executor Codex. Authorized one-record, reversible production visibility correction; preserve the retained shipment, documents and all history. [Mission](docs/MISSIONS/M143_DUPLICATE_SHIPMENT_VISIBILITY.md). Production database correction verified: one customer-visible active shipment; all document links and history preserved. Fresh customer-browser acceptance pending because the session expired. Customer data and recovery evidence remain private outside Git. No application deployment.
+
+## M144 — Customer home and statements, 2026-12-08
+
+Owner Ahmed Hamed; executor Codex. Local repair of project statement scope and external home redesign using existing approved finance/shipment sources. [Mission](docs/MISSIONS/M144_CUSTOMER_HOME_STATEMENTS.md). Local31 checks/HTTP10 and AR390px/desktop verified; independent correctness review resolutions passed. Live diagnosis read-only; customer publication and release are separate.
