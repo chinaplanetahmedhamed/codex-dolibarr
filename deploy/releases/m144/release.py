@@ -15,7 +15,7 @@ import tarfile
 import tempfile
 import urllib.request
 
-ROOT = Path('/root/m144-release-20261208-r3')
+ROOT = Path('/root/m144-release-20261208-r4')
 INBOX = Path('/home/codex-deploy/staging-inbox/m144-release-20261208')
 PUBLIC = Path('/var/lib/codex-m144-release')
 SOURCE = 'ed9df69c97092906a226934a7002eba66a17e251'
@@ -161,7 +161,7 @@ def native_tests(container):
         members = archive.getmembers()
         need(len(members) == len(TESTS) and {m.name for m in members} == TESTS, 'Test bundle allowlist failed')
         need(all(m.isfile() and m.size < 500000 for m in members), 'Unsafe test bundle member')
-    tmp = '/tmp/m144-20261208-r3-'+container[:12]
+    tmp = '/tmp/m144-20261208-r4-'+container[:12]
     # Unique, root-private fixture workspace; custom/ points only at this target's deployed code.
     call(['docker','exec',container,'mkdir','-m','700',tmp])
     call(['docker','exec','-i',container,'tar','-xz','-C',tmp], bundle.read_bytes())
@@ -186,14 +186,18 @@ def native_tests(container):
 
 def web_check(env, content):
     host = 'backup-erp.visiontrading.biz' if env == 'backup' else 'erp.visiontrading.biz'
-    url = 'https://'+host+'/custom/chinaplanetcustomercenter/css/customer_home.css?v='+hashlib.sha1(content).hexdigest()
-    with urllib.request.urlopen(url, timeout=25) as response:
+    # Cloudflare rejects Python's public client with1010, including unchanged assets.
+    # Check the canonical origin internally; public TLS acceptance uses the normal browser.
+    base = 'http://127.0.0.1:8080' if env == 'live' else 'https://'+host
+    headers = {'Host':host,'X-Forwarded-Proto':'https'} if env == 'live' else {}
+    url = base+'/custom/chinaplanetcustomercenter/css/customer_home.css?v='+hashlib.sha1(content).hexdigest()
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=25) as response:
         observed = response.read()
         need(response.status == 200 and digest(observed) == digest(content), 'Served CSS hash mismatch')
-    with urllib.request.urlopen('https://'+host+'/custom/chinaplanetcustomercenter/board.php', timeout=25) as response:
+    with urllib.request.urlopen(urllib.request.Request(base+'/custom/chinaplanetcustomercenter/board.php', headers=headers), timeout=25) as response:
         page = response.read()
         need(response.status == 200 and b'type="password"' in page and b'Fatal error' not in page, 'Anonymous route did not require login')
-    return {'served_css_sha256':digest(observed),'anonymous_login_required':True}
+    return {'served_css_sha256':digest(observed),'anonymous_login_required':True,'transport':'canonical origin loopback; public TLS browser acceptance separate' if env == 'live' else 'public TLS'}
 
 def source_verify(env, manifest, root):
     hashes = {path:current(safe(root, path)) for path in APP}
