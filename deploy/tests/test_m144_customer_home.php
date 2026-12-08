@@ -60,4 +60,23 @@ m144_check(strpos($html, '<script>PRIVATE') === false && strpos($html, '&lt;scri
 m144_check(strpos($html, 'projectid=10') !== false, 'Home links to project statements');
 m144_check(strpos($html, 'card.php?id=1') !== false, 'Home links to shipment tracking');
 m144_check(strpos($html, 'PRIVATE source') === false, 'No private source in HTML');
+// Use the real Dolibarr translator as well as the isolated fixture facade.
+require_once dirname(__DIR__, 2).'/htdocs/core/class/translate.class.php';
+foreach (['en_US','ar_SA'] as $locale) {
+    $nativeLang = new Translate('/', $conf);
+    $nativeLang->defaultlang = $locale;
+    foreach (file(dirname(__DIR__, 2).'/custom/chinaplanetcustomercenter/langs/'.$locale.'/chinaplanetcustomercenter.lang', FILE_IGNORE_NEW_LINES) as $line) {
+        if (strpos($line, '=') !== false && substr(ltrim($line),0,1) !== '#') {
+            [$key,$value] = explode('=', $line, 2); $nativeLang->tab_translate[trim($key)] = trim($value);
+        }
+    }
+    foreach (['CPCCHomeEtaDays','CPCCHomeEtaOverdue'] as $key) {
+        $label = $nativeLang->trans($key, 3);
+        m144_check(strpos($label, '3') !== false && strpos($label, '%') === false, 'Native ETA interpolation must render '.$locale);
+    }
+    $nativeLang->tab_translate['DIRECTION'] = $locale === 'ar_SA' ? 'rtl' : 'ltr';
+    $langs = $nativeLang;
+    ob_start(); cpcc_customer_home_content($home); $nativeHtml = ob_get_clean();
+    m144_check(strpos($nativeHtml, 'cpcc-home-projects') !== false && substr($nativeHtml, -7) === '</main>', 'Native translated home completes after ETA '.$locale);
+}
 echo "M144 PASS $checks checks\n";

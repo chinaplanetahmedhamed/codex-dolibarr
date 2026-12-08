@@ -29,8 +29,7 @@ class M144Lang {
     public function trans($key, ...$args) {
         if ($key === 'DIRECTION') return $this->defaultlang === 'ar_SA' ? 'rtl' : 'ltr';
         $text = $this->labels[$key] ?? $key;
-        foreach ($args as $i=>$value) $text = str_replace('%'.($i+1), (string)$value, $text);
-        return $text;
+        return sprintf($text, ...array_pad($args, 4, '')); // Dolibarr uses printf placeholders.
     }
 }
 class M144DB {
