@@ -44,7 +44,7 @@ $visibleFiles = array(
 	'custom/chinaplanetcustomercenter/orders.php',
 	'custom/chinaplanetcustomercenter/projects.php',
 	'custom/chinaplanetcustomercenter/funding.php',
-	'custom/chinaplanetcustomercenter/admin/operations.php',
+	'custom/chinaplanetcustomercenter/lib/admin_shell.lib.php',
 	'custom/cpkanban/board.php',
 );
 foreach ($visibleFiles as $file) {

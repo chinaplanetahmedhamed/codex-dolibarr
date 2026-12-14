@@ -11,7 +11,7 @@ function shellAssert($condition, $message)
 }
 
 $helper = file_get_contents($root.'/chinaplanetcustomercenter/lib/admin_shell.lib.php');
-foreach (array('dashboard','portal','shipping','documents','reports','sop','operations','financial') as $key) {
+foreach (array('dashboard','portal','shipping','documents','reports','sop','tasks','workspace') as $key) {
     shellAssert(strpos($helper, "'".$key."'=>array(") !== false, 'shared navigation contains '.$key);
 }
 foreach (array('tracking','shippingprices','shipments') as $legacyShippingKey) {
@@ -42,7 +42,6 @@ $pages = array(
     'chinaplanetcustomercenter/commercial_documents.php'=>"cpcc_admin_shell_open('export'",
     'chinaplanetcustomercenter/export_document.php'=>"cpcc_admin_shell_open('export'",
     'chinaplanetlogistics/reports.php'=>"cpcc_admin_shell_open('financial'",
-    'chinaplanetcustomercenter/admin/operations.php'=>"cpcc_admin_shell_open('operations'",
     'chinaplanetcustomercenter/admin/financial.php'=>"cpcc_admin_shell_open('financial'",
     'chinaplanetcustomercenter/admin/export_document.php'=>"cpcc_admin_shell_open('export'",
     'chinaplanetcustomercenter/admin/setup.php'=>"cpcc_admin_shell_open('dashboard'",
@@ -70,7 +69,7 @@ shellAssert(strpos($adminCss, '.cpad-nav.is-open .cpad-nav-links{display:grid}')
 shellAssert(strpos($adminCss, '@media(max-width:360px){.cpad-nav-links{grid-template-columns:1fr}') !== false, 'mobile navigation falls back to one column on narrow screens');
 $orders = file_get_contents($root.'/chinaplanetcustomercenter/orders.php');
 shellAssert(strpos($orders, "/chinaplanetcustomercenter/order.php") !== false, 'order rows stay inside the customer center');
-$operations = file_get_contents($root.'/chinaplanetcustomercenter/admin/operations.php');
-shellAssert(strpos($operations, 'target="_blank" rel="noopener"') !== false, 'advanced native Dolibarr links are explicitly isolated in a new tab');
+shellAssert(!file_exists($root.'/chinaplanetcustomercenter/admin/operations.php'), 'retired operations endpoint stays absent');
+shellAssert(!file_exists($root.'/chinaplanetcustomercenter/admin/financial_portfolio.php'), 'retired finance endpoint stays absent');
 
 print 'Unified admin shell tests passed'.PHP_EOL;

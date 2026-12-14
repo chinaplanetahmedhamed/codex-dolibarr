@@ -80,34 +80,6 @@ class modChinaPlanetCustomerCenter extends DolibarrModules
         $this->menu[$r++] = array(
             'fk_menu' => 'fk_mainmenu=chinaplanetcustomercenter',
             'type' => 'left',
-            'titre' => 'Operations Center',
-            'mainmenu' => 'chinaplanetcustomercenter',
-            'leftmenu' => 'operations_center',
-            'url' => '/custom/chinaplanetcustomercenter/admin/operations.php',
-            'langs' => 'chinaplanetcustomercenter@chinaplanetcustomercenter',
-            'position' => 92,
-            'enabled' => '$conf->chinaplanetcustomercenter->enabled && empty($user->socid)',
-            'perms' => '$user->hasRight("chinaplanetcustomercenter","write") || !empty($user->admin)',
-            'user' => 0,
-        );
-
-        $this->menu[$r++] = array(
-            'fk_menu' => 'fk_mainmenu=chinaplanetcustomercenter',
-            'type' => 'left',
-            'titre' => 'Customer Finance',
-            'mainmenu' => 'chinaplanetcustomercenter',
-            'leftmenu' => 'customer_finance',
-            'url' => '/custom/chinaplanetcustomercenter/admin/financial_portfolio.php',
-            'langs' => 'chinaplanetcustomercenter@chinaplanetcustomercenter',
-            'position' => 95,
-            'enabled' => '$conf->chinaplanetcustomercenter->enabled && empty($user->socid)',
-            'perms' => '$user->hasRight("chinaplanetcustomercenter","write") || !empty($user->admin)',
-            'user' => 0,
-        );
-
-        $this->menu[$r++] = array(
-            'fk_menu' => 'fk_mainmenu=chinaplanetcustomercenter',
-            'type' => 'left',
             'titre' => 'Managed Customer Funds',
             'mainmenu' => 'chinaplanetcustomercenter',
             'leftmenu' => 'managed_customer_funds',

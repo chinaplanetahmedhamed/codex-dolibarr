@@ -24,10 +24,10 @@ $shell = m032_source('custom/chinaplanetcustomercenter/lib/admin_shell.lib.php')
 m032_assert(strpos($shell, 'Customer Center / مركز العملاء') !== false, 'admin navigation identifies the customer center');
 m032_assert(strpos($shell, 'Reports / التقارير') !== false, 'admin navigation contains reports');
 m032_assert(strpos($shell, 'SOP Library / مكتبة الإجراءات') !== false, 'admin navigation contains SOP');
-m032_assert(strpos($shell, 'Financial Center / المركز المالي') !== false, 'admin navigation opens the financial center');
+m032_assert(strpos($shell, 'financial_portfolio.php') === false && strpos($shell, '/admin/operations.php') === false, 'retired destinations are absent on desktop and mobile');
 m032_assert(strpos($shell, 'ENVIRONMENT NOT SET') !== false, 'admin shell does not claim an unknown environment is live');
 m032_assert(strpos($shell, '<small>Generated ') !== false, 'admin shell labels the generated timestamp');
-m032_assert(strpos($shell, "in_array(\$activeKey, array('dashboard', 'shipping'), true)") !== false, 'new shipment action is limited to dashboard and shipping center contexts');
+m032_assert(strpos($shell, "!empty(\$user->admin) || \$user->hasRight('chinaplanetlogistics', 'write')") !== false, 'new shipment action requires administrator or logistics write access');
 m032_assert(strpos($shell, "'export'=>array(") === false, 'legacy export navigation is hidden');
 
 $portal = m032_source('custom/chinaplanetcustomercenter/lib/portal.lib.php');

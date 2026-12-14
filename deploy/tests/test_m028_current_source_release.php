@@ -3,8 +3,8 @@
 $root = dirname(__DIR__, 2);
 
 $checks = array(
-    'custom/chinaplanetcustomercenter/admin/financial.php' => array('financial_portfolio.php', 'cpcc-statement-button'),
-    'custom/chinaplanetcustomercenter/admin/financial_portfolio.php' => array('cpad-finance-portfolio-theme', "GETPOST('asof'"),
+    'custom/chinaplanetcustomercenter/admin/financial.php' => array('cpcc-direction-output', 'cpcc_admin_shell_open'),
+    'custom/chinaplanetcustomercenter/board.php' => array('cpcc-statement-button', 'cpcc-admin-finance-grid'),
     'custom/chinaplanetcustomercenter/admin_dashboard.php' => array('cpad-widget-link', 'search_datelimit_end'),
     'custom/chinaplanetcustomercenter/css/admin_dashboard.css' => array('Command-center dashboard', 'a.cpad-bar:hover', '.cpad-nav .cpad-nav-links>a', 'color:#9fc8df!important'),
     'custom/chinaplanetcustomercenter/css/ux_fixes.css' => array('.cpad-finance-portfolio-theme', 'color:#ffffff!important'),

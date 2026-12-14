@@ -12,7 +12,7 @@ class modChinaPlanetOperations extends DolibarrModules
         $this->name = preg_replace('/^mod/i', '', get_class($this));
         $this->family = 'projects';
         $this->module_position = 90;
-        $this->description = 'Internal operations center, tasks, service workflows and controlled multilingual SOPs';
+        $this->description = 'Team tasks, service workflows and controlled multilingual SOPs';
         $this->version = '2.9.0';
         $this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
         $this->picto = 'fa-route';

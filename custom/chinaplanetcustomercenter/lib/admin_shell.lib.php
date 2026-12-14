@@ -30,7 +30,7 @@ if (!function_exists('cpcc_admin_shell_asset')) {
 }
 
 if (!function_exists('cpcc_admin_shell_navigation')) {
-    function cpcc_admin_shell_navigation($active = '', $context = array())
+    function cpcc_admin_shell_navigation($active = '', $context = array(), $pageTitle = '')
     {
         global $user;
         $taskOnly = empty($user->admin) && empty($user->socid) && $user->hasRight('chinaplanetoperations', 'task_read_own') && !$user->hasRight('chinaplanetoperations', 'read');
@@ -43,12 +43,10 @@ if (!function_exists('cpcc_admin_shell_navigation')) {
             'documents'=>array('/chinaplanetcustomercenter/documents.php', 'fa-folder-open', 'Documents / المستندات'),
             'reports'=>array('/chinaplanetcustomercenter/operation_reports.php', 'fa-clipboard-check', 'Reports / التقارير'),
             'sop'=>array('/chinaplanetoperations/sop/index.php', 'fa-book-open', 'SOP Library / مكتبة الإجراءات'),
-            'operations'=>array('/chinaplanetcustomercenter/admin/operations.php', 'fa-route', 'Operations / العمليات', 'Operations / العمليات'),
             'tasks'=>array('/chinaplanetoperations/tasks/board.php', 'fa-tasks', 'Team Tasks / مهام الفريق'),
-            'financial'=>array('/chinaplanetcustomercenter/admin/financial_portfolio.php', 'fa-wallet', 'Financial Center / المركز المالي', 'Finance / المالية'),
         );
 
-        $primaryKeys = array('workspace', 'website_requests', 'portal', 'operations', 'shipping', 'financial');
+        $primaryKeys = array('workspace', 'website_requests', 'portal', 'shipping');
         $groups = array(
             'work'=>array('fa-briefcase', 'Work / العمل', array('tasks', 'sop')),
             'records'=>array('fa-folder-open', 'More / المزيد', array('dashboard', 'documents', 'reports')),
@@ -70,7 +68,7 @@ if (!function_exists('cpcc_admin_shell_navigation')) {
         // calls compatible while presenting one clear Shipping Center entry.
         $activeAliases = array('tracking'=>'shipping', 'shippingprices'=>'shipping', 'shipments'=>'shipping');
         $activeKey = isset($activeAliases[$active]) ? $activeAliases[$active] : $active;
-        $currentItem = isset($items[$activeKey]) ? $items[$activeKey] : array('', 'fa-bars', 'Navigation / القائمة');
+        $currentItem = isset($items[$activeKey]) ? $items[$activeKey] : array('', 'fa-bars', $pageTitle !== '' ? $pageTitle : 'Navigation / القائمة');
         $navId = 'cpad-nav-links-'.substr(md5((string) $activeKey.'|'.serialize($context)), 0, 8);
 
         print '<nav class="cpad-nav" data-cpad-mobile-nav aria-label="Customer Center navigation">';
@@ -134,7 +132,7 @@ if (!function_exists('cpcc_admin_shell_open')) {
     {
         $flat=!empty($context['flat']);
         print '<div class="cpad-shell cpad-section-shell'.($flat?' cpad-flat-page':'').'">';
-        cpcc_admin_shell_navigation($active, $context);
+        cpcc_admin_shell_navigation($active, $context, $title);
         if (!$flat) cpcc_admin_shell_header(true);
         if (!$flat) { print '<section class="cpad-section-heading">';
         print '<div class="cpad-section-icon"><span class="fas '.dol_escape_htmltag($icon).'"></span></div>';

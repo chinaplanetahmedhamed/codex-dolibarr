@@ -29,11 +29,11 @@ function m030_assert_not_contains($source, $needle, $label)
 
 $adminShell = m030_source('custom/chinaplanetcustomercenter/lib/admin_shell.lib.php');
 m030_assert_not_contains($adminShell, "'export'=>array", 'Export Documents navigation item');
-m030_assert_contains($adminShell, '/admin/financial_portfolio.php', 'Financial Center navigation route');
-m030_assert_contains($adminShell, 'Financial Center / المركز المالي', 'Financial Center navigation label');
+m030_assert_not_contains($adminShell, '/admin/financial_portfolio.php', 'Financial Center navigation route');
+m030_assert_not_contains($adminShell, 'Financial Center / المركز المالي', 'Financial Center navigation label');
 
 $descriptor = m030_source('custom/chinaplanetcustomercenter/core/modules/modChinaPlanetCustomerCenter.class.php');
-m030_assert_contains($descriptor, "'url' => '/custom/chinaplanetcustomercenter/admin/financial_portfolio.php'", 'Dolibarr Financial Center menu route');
+m030_assert_not_contains($descriptor, "'url' => '/custom/chinaplanetcustomercenter/admin/financial_portfolio.php'", 'Dolibarr Financial Center menu route');
 m030_assert_contains($descriptor, "'leftmenu' => 'export_documents'", 'Retained Export Documents feature descriptor');
 if (!preg_match("/'leftmenu'\s*=>\s*'export_documents'.*?'enabled'\s*=>\s*'0'/s", $descriptor)) {
     fwrite(STDERR, "Export Documents Dolibarr menu is not disabled\n");
@@ -70,9 +70,9 @@ m030_assert_contains($reports, '/custom/chinaplanetcustomercenter/css/admin_dash
 $report = m030_source('custom/chinaplanetcustomercenter/operation_report.php');
 m030_assert_contains($report, '/custom/chinaplanetcustomercenter/css/admin_dashboard.css', 'Shared admin design on report details');
 
-$portfolio = m030_source('custom/chinaplanetcustomercenter/admin/financial_portfolio.php');
-m030_assert_contains($portfolio, 'Finance Allocation Center', 'Allocation Center action on Financial Center');
-m030_assert_contains($portfolio, 'cpad-primary-action', 'Prominent Financial Center action style');
+m030_assert_not_contains($adminShell, '/admin/operations.php', 'Retired operations route');
+m030_assert_not_contains($descriptor, '/admin/operations.php', 'Retired operations menu');
+m030_assert_contains($adminShell, '/chinaplanetoperations/tasks/boards.php', 'Boards navigation');
 
 $sop = m030_source('custom/chinaplanetshippingprices/sop/index.php');
 m030_assert_contains($sop, '/custom/chinaplanetcustomercenter/css/admin_dashboard.css', 'Shared admin design on SOP page');

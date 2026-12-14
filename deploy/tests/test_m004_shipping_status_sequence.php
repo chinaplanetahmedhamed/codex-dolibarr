@@ -63,7 +63,6 @@ $files = array(
     'operations library' => 'custom/chinaplanetcustomercenter/lib/operations.lib.php',
     'project' => 'custom/chinaplanetcustomercenter/project.php',
     'documents' => 'custom/chinaplanetcustomercenter/documents.php',
-    'admin operations' => 'custom/chinaplanetcustomercenter/admin/operations.php',
 );
 
 $sources = array();
@@ -79,7 +78,7 @@ m004Assert(strpos($sources['index'], 'chinaplanetlogistics_status_label') !== fa
 m004Assert(strpos($sources['admin dashboard'], '$statusLabels = chinaplanetlogistics_status_map();') !== false, 'admin dashboard renders canonical labels');
 m004Assert(strpos($sources['project'], 'chinaplanetlogistics_status_label') !== false, 'customer project renders labels instead of raw status numbers');
 m004Assert(strpos($sources['documents'], 'chinaplanetlogistics_status_label') !== false, 'customer documents renders labels instead of raw status numbers');
-m004Assert(strpos($sources['admin operations'], 'chinaplanetlogistics_status_label') !== false, 'admin operations renders canonical labels');
+m004Assert(!file_exists($repo.'/custom/chinaplanetcustomercenter/admin/operations.php'), 'retired operations renderer absent');
 
 foreach (array('list', 'index', 'box') as $name) {
     m004Assert(!preg_match('/fk_statut\s*(?:<=|>=|<|>)\s*\d+/', $sources[$name]), $name.' contains no numeric-range shipment lifecycle comparison');

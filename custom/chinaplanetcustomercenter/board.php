@@ -136,14 +136,14 @@ else cpcc_admin_shell_open('portal', 'Customer Center / مركز العملاء'
         <a class="is-attention" href="<?php echo dol_buildpath('/chinaplanetlogistics/list.php',1).'?status=critical'; ?>"><span class="fas fa-exclamation-triangle"></span><strong><?php echo $centerOverview['shipments_critical']; ?></strong><b>تحتاج متابعة / Need attention</b><small>ETA overdue or free time ≤ 7 days</small></a>
       </div>
       <div class="cpcc-admin-finance-overview">
-        <div class="cpcc-admin-finance-title"><div><span class="fas fa-wallet"></span><h3>الوضع المالي حسب العملة / Finance by currency</h3></div><a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/admin/financial_portfolio.php',1); ?>">فتح المركز المالي / Open Financial Center</a></div>
+        <div class="cpcc-admin-finance-title"><div><span class="fas fa-wallet"></span><h3>الوضع المالي حسب العملة / Finance by currency</h3></div></div>
         <?php if (empty($centerFinance)) { ?><div class="cpcc-admin-overview-empty">لا توجد حركات مالية مسجلة للعملاء حتى الآن.</div><?php } ?>
         <div class="cpcc-admin-finance-grid">
           <?php foreach ($centerFinance as $currency=>$totals) { ?>
-            <a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/admin/financial_portfolio.php',1).'?currency='.urlencode($currency); ?>">
+            <div>
               <div><strong><?php echo dol_escape_htmltag($currency); ?></strong><small>Original currency only</small></div>
               <dl><div><dt>المستلم / Received</dt><dd><?php echo cpcc_portal_money($totals['received']); ?></dd></div><div><dt>المصروف / Spent</dt><dd><?php echo cpcc_portal_money($totals['spent']); ?></dd></div><div><dt>المتاح / Available</dt><dd><?php echo cpcc_portal_money($totals['available']); ?></dd></div><div><dt>المطلوب / Required</dt><dd><?php echo cpcc_portal_money($totals['required_funding']); ?></dd></div></dl>
-            </a>
+            </div>
           <?php } ?>
         </div>
       </div>

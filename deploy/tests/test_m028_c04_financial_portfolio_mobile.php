@@ -1,12 +1,12 @@
 <?php
 $root = dirname(__DIR__, 2);
-$page = file_get_contents($root.'/custom/chinaplanetcustomercenter/admin/financial_portfolio.php');
+$page = file_get_contents($root.'/custom/chinaplanetcustomercenter/admin/managed_funds.php');
 $css = file_get_contents($root.'/custom/chinaplanetcustomercenter/css/ux_fixes.css');
 
 $checks = array(
-    'responsive table classes' => substr_count($page, 'cpad-responsive-table') === 2,
-    'totals mobile labels' => strpos($page, 'data-label="Currency / العملة"') !== false && strpos($page, 'data-label="Required Funding / التمويل المطلوب"') !== false,
-    'customer mobile labels' => strpos($page, 'data-label="Customer / العميل"') !== false && strpos($page, 'data-label="Action / إجراء"') !== false,
+    'old portfolio retired' => !file_exists($root.'/custom/chinaplanetcustomercenter/admin/financial_portfolio.php'),
+    'retained tables scroll' => substr_count($page, 'cpad-table-scroll') >= 2,
+    'shared theme still used' => strpos($page, 'cpad-finance-portfolio-theme') !== false,
     'mobile card breakpoint' => strpos($css, '@media (max-width: 768px)') !== false,
     'mobile rows become cards' => strpos($css, '.cpad-responsive-table tbody tr{display:block') !== false,
     'mobile values do not truncate' => strpos($css, 'text-overflow:clip;white-space:normal') !== false,

@@ -27,17 +27,17 @@ $destinations = array(
     '/chinaplanetcustomercenter/projects.php?status=active',
     '/chinaplanetlogistics/list.php?status=critical',
     '/chinaplanetcustomercenter/admin/financial.php',
-    '/chinaplanetcustomercenter/admin/operations.php',
+    '/chinaplanetcustomercenter/balance.php',
     '/chinaplanetcustomercenter/admin/export_document.php',
     '/chinaplanetcustomercenter/commercial_documents.php',
     '/chinaplanetshippingprices/index.php',
     '/chinaplanetshippingprices/admin/import.php',
-    '/cpkanban/board.php',
+    '/chinaplanetoperations/tasks/boards.php',
 );
 foreach ($destinations as $destination) {
     commandCenterAssert(strpos($dashboard, $destination) !== false, 'real destination '.$destination.' is linked');
 }
-commandCenterAssert(strpos($dashboard, '/chinaplanetoperations/index.php') !== false, 'internal operations center is linked');
+commandCenterAssert(strpos($dashboard, '/chinaplanetoperations/index.php') !== false, 'internal team overview is linked');
 commandCenterAssert(strpos($dashboard, 'service_type=shipping_booking') !== false, 'new shipping booking shortcut is linked');
 commandCenterAssert(strpos($dashboard, '/chinaplanetoperations/tasks/board.php') !== false, 'internal task board is linked');
 
