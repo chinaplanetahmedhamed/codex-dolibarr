@@ -51,3 +51,7 @@ An authenticated Backup ERP staff session followed Statement from the customer l
 ### 14 December 2026 · Board expenses
 
 Owner Ahmed Hamed. Codex is the sole writer. Remove the staff Finance Allocation Center and open the normal expense draft directly from the customer or project Board. Reuse the same action in Financial Center, the existing scoped Boards service and separate posting permission. Preserve native receipts, focused finance tools, historical movements and the unified statement. No data migration, automatic bank entry, portal change or production release. Accept on Backup ERP only after isolated draft, access, navigation, language, responsive layout and recovery checks.
+
+### Staff navigation follow-up
+
+Ahmed Hamed requested a simpler daily payment path and a review of related links. Codex owns this staff-only change. Keep one statement link per customer, open expenses on Boards and payment collection on an eligible native invoice. Separate deposit, reservation, settlement and correction tasks from daily navigation. Preserve finance-only access, native checks, the audit trail and all existing customer records. No new posting endpoint, accounting rule, menu database update, module reactivation, or production change.

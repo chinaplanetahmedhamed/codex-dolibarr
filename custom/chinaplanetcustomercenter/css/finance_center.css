@@ -185,3 +185,19 @@
     #cpfc .fc-register select{flex:auto}
     #cpfc .fc-doc>div:first-child{font-weight:850}
 }
+
+#cpfc .fc-daily { flex:1 1 auto; min-width:0 }
+#cpfc .fc-daily #fc-shortcuts { padding-inline:8px }
+#cpfc .fc-daily #fc-shortcuts[open] { padding:0 }
+#cpfc .fc-daily #fc-shortcuts[open] .fc-actions { padding-block:6px }
+#cpfc #fc-receive { max-width:980px; margin-inline:auto }
+#cpfc .fc-pay-row { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto; gap:16px; align-items:center; padding-block:16px; border-block-start:1px solid var(--border) }
+#cpfc .fc-pay-row small { display:block; color:var(--muted); font-size:14px; font-weight:500 }
+#cpfc .fc-pay-row :is(bdi,div) { overflow-wrap:anywhere; min-width:0 }
+#cpfc .fc-pay-row a { padding:10px 14px; min-height:44px; background:var(--brand); color:white }
+#cpfc #fc-receive .fc-actions { margin-top:20px }
+@media(max-width:640px){
+ #cpfc .fc-pay-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px }
+ #cpfc .fc-pay-row a { grid-column:1/-1; justify-content:center }
+ #cpfc .fc-daily #fc-shortcuts { flex-basis:100% }
+}

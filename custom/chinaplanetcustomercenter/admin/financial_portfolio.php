@@ -27,6 +27,9 @@ if (isModEnabled('invoice') && $right('facture','lire')) {
     if (cpfc_account_allowed($user,$entity)) {
         $links['account']='/chinaplanetcustomercenter/admin/financial_portfolio.php';
         $links['invoice']='/chinaplanetcustomercenter/invoice.php';
+        if ($right('facture','paiement') && $right('chinaplanetcustomercenter','financial_write')) {
+            $links['collect']='/compta/facture/card.php';
+        }
     }
 }
 if ((isModEnabled('supplier_invoice') || isModEnabled('supplier')) &&

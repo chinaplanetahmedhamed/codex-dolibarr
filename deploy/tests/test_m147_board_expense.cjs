@@ -46,6 +46,8 @@ assert.match(board,/workspace_project\.rowid\)\+'#expense'/);
     assert.equal(await f.locator('[name=direction],[name=line-amount]').count(),0);
     assert.equal(await page.locator('.board-shortcuts a[href*="socid=7"]').count(),2);
     assert.equal(await page.locator('.board-finance-tools a[href*="projectid=31"]').count(),4);
+    assert.equal(await page.locator('.board-shortcuts a[href*="managed_funds.php"]').count(),0);
+    assert.equal(await page.locator('.board-shortcuts a[href*="socid=7"][href$="#receive"]').count(),1);
     assert.equal(await page.locator('dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1),true);
     if(process.env.M147_PREVIEW)await page.screenshot({path:path.join(process.env.M147_PREVIEW,'expense-'+lang+width+'.png')});
     await f.locator('button[data-close]').last().click();

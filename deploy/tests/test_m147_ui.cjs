@@ -13,7 +13,7 @@ const data={ar:false,asof:'2026-12-14',today:'2026-12-14',currency:'USD',workspa
         {id:1,name:'Atlas Trading',late:1,balances:{USD:usd},usd:30000,active:true},
         {id:2,name:'عميل تجريبي للتجارة الدولية',late:0,balances:{RMB:{available:3500}},usd:null},
         {id:3,name:'<img src=x onerror=alert(1)>',late:0,balances:{},usd:0}
-    ]},links:Object.fromEntries(['bank','expense','office','suppliers','receipts','funds','boards','shipping','bills','customers','review','invoices','statement','balance','lines','line'].map(k=>[k,'/'+k+'.php']))};
+    ]},links:Object.fromEntries(['bank','expense','collect','office','suppliers','receipts','funds','boards','shipping','bills','customers','review','invoices','statement','balance','lines','line'].map(k=>[k,'/'+k+'.php']))};
 function html(model){
     return '<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/htdocs/theme/common/fontawesome-5/css/all.min.css"><link rel="stylesheet" href="'+cc+'css/finance_center.css"><style>body{margin:0}</style><main id="cpfc" lang="'+(model.ar?'ar':'en')+'" dir="'+(model.ar?'rtl':'ltr')+'"></main><script id="cpfc-data" type="application/json">'+JSON.stringify(model).replace(/</g,'\\u003c')+'</script><script src="'+cc+'js/finance_center.js"></script>';
 }
@@ -54,7 +54,13 @@ function html(model){
             assert.equal(destination.searchParams.get('view'),'account');
             assert.equal(destination.searchParams.has('customer'),false);
             await p.locator('[data-person]').click();
-            assert.equal(await statement.getAttribute('href'),await p.locator('.fc-detail a[href*="view=account"]').getAttribute('href'));
+            assert.equal(await p.locator('.fc-detail a[href*="view=account"]:not([href*="#receive"])').count(),0);
+            assert.equal(await p.locator('#fc-side a[href*="funds"],.fc-toolbar a[href*="funds"]').count(),0);
+            assert.equal(await p.locator('.fc-detail a[href*="#receive"]').getAttribute('href'),destination.pathname+destination.search+'#receive');
+            assert.equal(await p.locator('.fc-detail a:visible').count(),3);
+            assert.equal(await p.locator('.fc-detail dt').count(),4);
+            if(output&&width!==320)await p.screenshot({path:path.join(output,'daily-'+(ar?'ar':'en')+width+'.png'),fullPage:true});
+            await p.locator('.fc-detail summary').click();
             assert.match(await p.locator('.fc-detail a[href*="balance.php"]').getAttribute('href'),/socid=1/);
             const expense=new URL(await p.locator('.fc-detail a[href*="#expense"]').getAttribute('href'),p.url());
             assert.equal(expense.searchParams.get('customer'),'1');
@@ -112,6 +118,14 @@ function html(model){
             await statement.click();
             await p.waitForSelector('#fc-documents',{timeout:4000});
             assert.equal(await p.locator('.fc-book').count(),4);
+            await p.locator('.fc-identity a[href="#receive"]').click();
+            await p.locator('#fc-receive').waitFor();
+            assert.equal(await p.locator('#fc-receive a[href*="collect.php"]').count(),2);
+            assert.match(await p.locator('#fc-receive a[href*="collect.php"]').first().getAttribute('href'),/id=17/);
+            assert.equal(await p.locator('#fc-receive form').count(),0);
+            if(output)await p.screenshot({path:path.join(output,'receive-'+(ar?'ar':'en')+width+'.png'),fullPage:true});
+            await fits();
+            await p.locator('#fc-receive a[href="#statement"]').click();
             await p.locator('#fc-shortcuts summary').click();
             assert(await p.locator('#fc-shortcuts .fc-actions').isVisible());
             await fits();

@@ -38,11 +38,14 @@ try {
         $tools=[];
         $langQuery=$config['lang']==='ar'?'&lang=ar_SA':'';
         if ($can('chinaplanetcustomercenter','financial_write') || $can('chinaplanetcustomercenter','financial_read')) {
-            $tools['funds']=dol_buildpath($adminPath.'managed_funds.php',1).'?socid='.$customer.$langQuery;
+            $tools['funds']=dol_buildpath($adminPath.'managed_funds.php',1).'?view=tools&socid='.$customer.$langQuery;
         }
         if ($can('chinaplanetcustomercenter','write')) {
             if (isModEnabled('invoice') && $can('chinaplanetcustomercenter','read') && $can('facture','lire') && $can('societe','lire')) {
                 $tools['statement']=dol_buildpath($adminPath.'financial_portfolio.php',1).'?view=account&socid='.$customer.$langQuery;
+                if ($can('facture','paiement') && $can('chinaplanetcustomercenter','financial_write')) {
+                    $tools['receive']=$tools['statement'].'#receive';
+                }
             }
             foreach (['fx','commitment','settlement','opening'] as $tool) {
                 $tools[$tool]=dol_buildpath($adminPath.'financial.php',1).'?tool='.$tool.'&socid='.$customer.'&projectid='.$project.$langQuery;
