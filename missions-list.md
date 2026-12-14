@@ -98,3 +98,5 @@ Ahmed Hamed approved the [unified staff financial center](docs/MISSIONS/M147_FIN
 Ahmed separately approved the shared invoice detail repair. Codex installed `bb375a8b` on Backup ERP only, tested both invoice links and reconciled the payment and remaining amount. The original page has its own verified recovery copy. No business data changed.
 
 Codex deployed and verified `21f7326f` on Backup ERP for Ahmed’s unified staff statement. Direct invoices remain visible with no order. The release preserves separate balances, authorized record links and the original payment sources. No portal or production changes.
+
+M147 follow-up verified on Backup ERP only. `036a2981` opened simple customer and project expense drafts from Boards. `de4a4b8f` reduced repeated links and sends staff from the customer account to open native invoices for collection. See [acceptance and recovery](docs/MISSIONS/M147_FINANCE_CENTER.md).

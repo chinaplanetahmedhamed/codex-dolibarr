@@ -55,3 +55,20 @@ Owner Ahmed Hamed. Codex is the sole writer. Remove the staff Finance Allocation
 ### Staff navigation follow-up
 
 Ahmed Hamed requested a simpler daily payment path and a review of related links. Codex owns this staff-only change. Keep one statement link per customer, open expenses on Boards and payment collection on an eligible native invoice. Separate deposit, reservation, settlement and correction tasks from daily navigation. Preserve finance-only access, native checks, the audit trail and all existing customer records. No new posting endpoint, accounting rule, menu database update, module reactivation, or production change.
+
+### Backup acceptance · 14 December 2026
+
+The two code releases are on `codex/customer-home-statements` in the Dolibarr repository. Each release keeps its own manifest of the previous and new file hashes. Production, stored menus, grants, accounting rules, portal visibility and business records were unchanged.
+
+| Order | Commit | Scope | Verified originals | Pinned dependencies | Served assets |
+| --- | --- | --- | ---: | ---: | ---: |
+| 1 | `036a2981` | Board expense drafts, legacy bookmark handling and four separate accounting tools | 12 | 30 | 7 |
+| 2 | `de4a4b8f` | Customer actions, invoice collection links and grouped deposit tools | 6 | 39 | 7 |
+
+Boards owns the draft, its project and card allocation, permission checks, idempotency, posting and audit. The simple form creates a single expense draft and requires a rate for other currencies. The optional shipment number is a reference. It creates no shipment or bank link. The existing editor handles other movements and splits. A duplicate save returned the same draft in SQLite. A different customer's project, read-only edits and unauthorized posting were denied. Posting changed the test ledger once. No hosted customer was used for a write.
+
+The daily statement, Receive payment, Add expense and Customer board actions are scoped by customer and permissions. The customer selection has one statement link. Additional tools include Board and funds ledgers, transaction review, shipments and deposit reconciliation. The account summary no longer repeats available, overdue and funding gap inside the expanded detail. A scoped old allocation bookmark opens the Board ledger. The former managed funds URL opens eligible open invoices for collection, or the statement without collection rights. Staff with only specialized rights keep their existing tools. The Dolibarr module's installed menu title may still appear outside the simplified interface. No module activation or database menu rewrite was performed.
+
+Authenticated checks covered 11 menu destinations, 5 customer tools, 4 separate accountant tools and the bank transaction list. Checks included customer and project Board entry, cancel, currency fields, both legacy links, a customer without open invoices, and a partially paid invoice with a matching native amount due and Enter payment action. Arabic and English layouts were exercised at 320, 390 and 1366 CSS pixels. Anonymous requests on five routes served login. Seven HTTPS assets matched the pinned files. Limited-role and posting checks used synthetic data. The older critical workflow check still expects Create Export Document on project operations. An isolated comparison with `f03189e3` produced the identical single failure and 17 passes. Export was outside this change.
+
+Rollback both updates in reverse order only after verifying hashes and independent archives. Use the matching release controller and preserve all business data. The local isolated rehearsals restored all 12 and 6 files respectively. Evidence and manifests are under `outputs/M147-finance-center/boards` and `outputs/M147-finance-center/simple` in the shared workspace.
