@@ -19,10 +19,11 @@ foreach ($rows as $row) {
 if (!$invoice) cpcc_portal_access_denied($user, 'invoices');
 
 $invoiceMeta = null;
-$metaSql = "SELECT total_ht,total_tva,multicurrency_total_ht,multicurrency_total_tva,note_public FROM ".MAIN_DB_PREFIX."facture WHERE rowid=".$id." AND entity=".(int)$conf->entity." AND fk_soc=".(int)$socid." AND fk_statut>0 AND type IN (0,1,5)";
+$metaSql = "SELECT total_ht,total_tva,multicurrency_code,multicurrency_total_ht,multicurrency_total_tva,note_public FROM ".MAIN_DB_PREFIX."facture WHERE rowid=".$id." AND entity=".(int)$conf->entity." AND fk_soc=".(int)$socid." AND fk_statut>0 AND type IN (0,1,5)";
 $metaResult = $db->query($metaSql);
 if ($metaResult) $invoiceMeta = $db->fetch_object($metaResult);
-$isMultiCurrency = !empty($invoice['is_multicurrency']);
+// Match cpcc_financial_customer_invoices even when a line amount is zero.
+$isMultiCurrency = trim((string) ($invoiceMeta->multicurrency_code ?? '')) !== '';
 $subtotal = $invoiceMeta ? (float) ($isMultiCurrency ? $invoiceMeta->multicurrency_total_ht : $invoiceMeta->total_ht) : 0.0;
 $tax = $invoiceMeta ? (float) ($isMultiCurrency ? $invoiceMeta->multicurrency_total_tva : $invoiceMeta->total_tva) : 0.0;
 $invoicePublicNote = $invoiceMeta ? trim((string) $invoiceMeta->note_public) : '';
@@ -41,15 +42,25 @@ $lineSql .= " ORDER BY fd.rang,fd.rowid";
 $res = $db->query($lineSql);
 if ($res) while ($o = $db->fetch_object($res)) $lines[] = $o;
 $payments = array();
-$publicNoteSql = cpcc_financial_payment_public_note_sql($db, 'p', 'payment_extra');
-$res = $db->query("SELECT p.datep,p.ref,p.num_paiement,pf.amount,pf.multicurrency_amount,".$publicNoteSql['select']." FROM ".MAIN_DB_PREFIX."paiement p JOIN ".MAIN_DB_PREFIX."paiement_facture pf ON pf.fk_paiement=p.rowid".$publicNoteSql['join']." WHERE pf.fk_facture=".$id." AND ".cpcc_financial_payment_status_sql('p')." ORDER BY p.datep,p.rowid");
+// Only the optional customer-facing payment field may supply a note here.
+$extraTable = MAIN_DB_PREFIX.'paiement_extrafields';
+$noteColumn = $db->query("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()"
+    ." AND TABLE_NAME='".$db->escape($extraTable)."' AND COLUMN_NAME='cpcc_public_note' LIMIT 1");
+$hasPublicNote = $noteColumn && $db->num_rows($noteColumn) > 0;
+$paymentSql = "SELECT p.datep,p.ref,p.num_paiement,pf.amount,pf.multicurrency_amount,"
+    .($hasPublicNote ? "COALESCE(pe.cpcc_public_note,'')" : "''")." AS public_note"
+    ." FROM ".MAIN_DB_PREFIX."paiement p JOIN ".MAIN_DB_PREFIX."paiement_facture pf ON pf.fk_paiement=p.rowid"
+    .($hasPublicNote ? " LEFT JOIN ".$extraTable." pe ON pe.fk_object=p.rowid" : "")
+    ." WHERE pf.fk_facture=".(int)$id." AND p.entity=".(int)$conf->entity
+    ." AND ".cpcc_financial_payment_status_sql('p')." ORDER BY p.datep,p.rowid";
+$res = $db->query($paymentSql);
 if ($res) while ($o = $db->fetch_object($res)) $payments[] = $o;
 $invoiceStatusLabels = array('paid'=>'مدفوعة / Paid','partial'=>'مدفوعة جزئياً / Partially paid','open'=>'غير مدفوعة / Open','overdue'=>'متأخرة / Overdue');
 $dueDate = cpcc_portal_date($invoice['due_date']);
 $discount = 0.0;
 foreach ($lines as $line) {
-    $unitPrice = $isMultiCurrency && (float)$line->multicurrency_subprice != 0.0 ? (float)$line->multicurrency_subprice : (float)$line->subprice;
-    $lineSubtotal = $isMultiCurrency && (float)$line->multicurrency_total_ht != 0.0 ? (float)$line->multicurrency_total_ht : (float)$line->total_ht;
+    $unitPrice = $isMultiCurrency ? (float)$line->multicurrency_subprice : (float)$line->subprice;
+    $lineSubtotal = $isMultiCurrency ? (float)$line->multicurrency_total_ht : (float)$line->total_ht;
     $discount += max(0.0, ((float)$line->qty * $unitPrice) - $lineSubtotal);
 }
 
@@ -85,7 +96,7 @@ else cpcc_admin_shell_open('portal', 'Invoice Details / تفاصيل الفات�
   <section class="cpcc-section-head"><div><h2>بنود الخدمات / Service Lines</h2></div></section>
   <?php if (empty($lines)) { ?><div class="<?php echo $isExternal?'cpcc-empty':'warning'; ?>">لا تتوفر تفاصيل بنود لهذه الفاتورة. يرجى التواصل مع فريق China Planet. / Invoice line details are unavailable; please contact the China Planet team.<?php if(!$isExternal){ ?> <strong>Data quality: validated invoice has no visible normal lines.</strong><?php } ?></div><?php } else { ?>
   <div class="cpcc-table-wrap"><table class="cpcc-table"><thead><tr><th>الخدمة / Service</th><th>الكمية / Qty</th><th>الوحدة / Unit</th><th>سعر الوحدة / Unit price</th><th>الضريبة / Tax</th><th>الإجمالي / Total</th></tr></thead><tbody>
-  <?php foreach ($lines as $line) { $multi=!empty($invoice['is_multicurrency']); $price=$multi&&$line->multicurrency_subprice!=0?$line->multicurrency_subprice:$line->subprice; $total=$multi&&$line->multicurrency_total_ht!=0?$line->multicurrency_total_ht:$line->total_ht; ?>
+  <?php foreach ($lines as $line) { $price=$isMultiCurrency?$line->multicurrency_subprice:$line->subprice; $total=$isMultiCurrency?$line->multicurrency_total_ht:$line->total_ht; ?>
     <tr><td><?php echo nl2br(dol_escape_htmltag(str_replace('\\n',"\n",trim((string)($line->description?:$line->label))))); ?></td><td><?php echo cpcc_portal_money($line->qty); ?></td><td><?php echo trim((string)$line->unit_public)!==''?dol_escape_htmltag($line->unit_public):'—'; ?></td><td><?php echo cpcc_portal_money($price); ?></td><td><?php echo cpcc_portal_money($line->tva_tx); ?>%</td><td><?php echo cpcc_portal_money($total).' '.dol_escape_htmltag($invoice['currency']); ?></td></tr>
   <?php } ?></tbody></table></div><?php } ?>
   <section class="cpcc-section-head"><div><h2>الرصيد المطبّق / Applied Customer Credit</h2><p>دفعات مقدمة حوّلها Dolibarr إلى رصيد واستُخدمت في هذه الفاتورة.</p></div></section>
@@ -97,7 +108,7 @@ else cpcc_admin_shell_open('portal', 'Invoice Details / تفاصيل الفات�
   <section class="cpcc-section-head"><div><h2>الدفعات المرتبطة / Linked Payments</h2></div></section>
   <div class="cpcc-table-wrap"><table class="cpcc-table"><thead><tr><th>التاريخ / Date</th><th>المرجع / Reference</th><th>المبلغ / Amount</th><th>ملاحظة الدفع / Payment note</th></tr></thead><tbody>
   <?php if (empty($payments)) { ?><tr><td colspan="4">لا توجد دفعات مرتبطة / No linked payments.</td></tr><?php }
-  foreach ($payments as $payment) { $amount=!empty($invoice['is_multicurrency'])&&$payment->multicurrency_amount!=0?$payment->multicurrency_amount:$payment->amount; ?>
+  foreach ($payments as $payment) { $amount=$isMultiCurrency?$payment->multicurrency_amount:$payment->amount; ?>
     <tr><td><?php echo dol_escape_htmltag(cpcc_portal_date($payment->datep)); ?></td><td><?php echo dol_escape_htmltag($payment->num_paiement?:$payment->ref); ?></td><td><?php echo cpcc_portal_money($amount).' '.dol_escape_htmltag($invoice['currency']); ?></td><td><?php echo trim((string)$payment->public_note)!==''?nl2br(dol_escape_htmltag($payment->public_note)):'—'; ?></td></tr>
   <?php } ?></tbody></table></div>
 </main>
