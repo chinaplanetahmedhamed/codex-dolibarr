@@ -110,3 +110,122 @@ function cpfc_customers($db, string $scope, string $fallback, string $date): arr
     $usd=cpcc_financial_total_usd($totals);
     return ['customers'=>$customers,'totals'=>$totals,'usd'=>empty($usd['missing'])?$usd['total']:null];
 }
+
+function cpfc_account_allowed($user, int $entity): bool
+{
+    return cpfc_allowed($user,$entity) && isModEnabled('invoice')
+        && (!empty($user->admin) || ($user->hasRight('facture','lire')
+            && $user->hasRight('societe','lire') && $user->hasRight('chinaplanetcustomercenter','read')));
+}
+
+/** A single customer's current position. Restrict the customer before reading any money. */
+function cpfc_account($db, $user, $conf, string $scope, int $id, string $today): ?array
+{
+    $entity=(int)$conf->entity;
+    if ($id<=0 || !cpfc_account_allowed($user,$entity)) return null;
+    $source=new CpfcReadSource($db);
+    $prefix=MAIN_DB_PREFIX;
+    $customer=null;
+    foreach (cpfc_rows($source,"SELECT s.rowid,s.nom,s.status,s.client FROM {$prefix}societe s
+        WHERE ($scope) AND s.entity=$entity AND s.rowid=$id AND s.client IN (1,2,3)") as $row) {
+        if ((int)$row->rowid===$id) $customer=$row;
+    }
+    if (!$customer) return null;
+    $fallback=cpcc_financial_currency($conf->currency ?? 'USD');
+    $operations=isModEnabled('chinaplanetoperations');
+    $projectScope=$operations ? (new InternalTaskWorkspaceService($db,$user,$entity))->projectSql('p') : '1=0';
+    $orderData=cpfc_account_orders($source,$user,$conf,$id,$today,$operations);
+
+    // Read allocations independently of order links. A split receipt has one row per allocation.
+    // A deposit is visible as a receipt but never a second sale.
+    $sql="SELECT f.rowid invoice_id,f.ref invoice_ref,f.type,f.fk_statut,f.paye,f.multicurrency_code,p.ref project_ref,
+            a.rowid allocation_id,a.amount,a.multicurrency_amount,pay.ref payment_ref,pay.datep
+        FROM {$prefix}facture f
+        LEFT JOIN {$prefix}projet p ON p.rowid=f.fk_projet AND p.entity=f.entity AND p.fk_soc=f.fk_soc AND ($projectScope)
+        LEFT JOIN {$prefix}paiement_facture a ON a.fk_facture=f.rowid
+        LEFT JOIN {$prefix}paiement pay ON pay.rowid=a.fk_paiement AND pay.entity=f.entity
+            AND ".cpcc_financial_payment_status_sql('pay')."
+        WHERE f.entity=$entity AND f.fk_soc=$id AND f.fk_statut IN (1,2) AND f.type IN (0,1,3,5)
+        ORDER BY pay.datep DESC,a.rowid DESC";
+    $visible=$payments=$allocated=[];
+    foreach (cpfc_rows($source,$sql) as $row) {
+        $invoice=(int)$row->invoice_id;
+        $deposit=(int)$row->type===3;
+        if (!$deposit) $visible[$invoice]=['project'=>(string)$row->project_ref,
+            'open'=>(int)$row->fk_statut===1 && (int)$row->paye===0];
+        if ($row->payment_ref===null) continue;
+        $multi=trim((string)$row->multicurrency_code)!=='';
+        $amount=(float)($multi?$row->multicurrency_amount:$row->amount);
+        $allocated[$invoice]=($allocated[$invoice]??0)+$amount;
+        $payments[]=['ref'=>(string)$row->payment_ref,'date'=>substr((string)$row->datep,0,10),
+            'invoice'=>$deposit?null:$invoice,'document'=>(string)$row->invoice_ref,'deposit'=>$deposit,
+            'amount'=>$amount,'currency'=>cpcc_financial_currency($row->multicurrency_code,$fallback)];
+    }
+    $invoices=[];
+    foreach (cpcc_financial_customer_invoices($source,$id,$fallback) as $invoice) {
+        $key=$invoice['id'];
+        if (!isset($visible[$key])) continue;
+        // Refuse an inconsistent read (including a cross-entity allocation) instead of reporting a false zero.
+        if (abs(($allocated[$key]??0)-$invoice['direct_paid'])>=0.005) throw new RuntimeException('Payment reconciliation required');
+        $doc=array_intersect_key($invoice,array_flip(['id','ref','date','due_date','currency','total','paid',
+            'direct_paid','applied_credit','remaining','status']));
+        $doc['project']=$visible[$key]['project'];
+        // A closed invoice can have a settlement difference. Do not turn it into debt or an imaginary receipt.
+        $doc['review']=!$visible[$key]['open'] && $doc['remaining']>0.005;
+        if ($doc['review']) $doc['remaining']=null;
+        $doc['orders']=array_values($orderData['links'][$key]??[]);
+        $invoices[]=$doc;
+    }
+    return ['id'=>$id,'name'=>(string)$customer->nom,'active'=>(int)$customer->status===1 && in_array((int)$customer->client,[1,3],true),
+        'invoices'=>$invoices,'totals'=>cpcc_financial_invoice_totals($invoices),'payments'=>$payments,
+        'orders'=>$orderData['orders'],'cash'=>$orderData['cash']];
+}
+
+/** Keep posted Boards movements and order balances informational. Never sum them into invoices. */
+function cpfc_account_orders($db,$user,$conf,int $id,string $today,bool $enabled): array
+{
+    $result=['orders'=>null,'cash'=>null,'links'=>[]];
+    if (!$enabled || empty($conf->global->CPO_ACCOUNT_STATEMENTS_ENABLED)
+        || (empty($user->admin) && !$user->hasRight('chinaplanetoperations','account_read'))) return $result;
+    try {
+        require_once __DIR__.'/../../chinaplanetoperations/lib/account_bootstrap.lib.php';
+        require_once __DIR__.'/../../chinaplanetoperations/class/CustomerOrderBalance.class.php';
+        $statement=cpo_account_service($db,$user,$conf)->statement($id);
+        $result['cash']=[];
+        foreach (array_reverse($statement['rows']) as $row) {
+            $data=$row['payload'];
+            $result['cash'][]=['ref'=>(string)(($data['reference']??'')?:'#'.$row['id']),'date'=>$data['date'],
+                'direction'=>$data['direction'],'amount'=>CustomerAccountAmount::money($row['scoped_original_minor']),
+                'currency'=>cpcc_financial_currency($data['currency']),'reversal'=>!!$row['reversal_of'],'reversed'=>$row['reversed']];
+        }
+        $positions=(new CustomerOrderBalance($db,$user,$conf))->forStatement($statement,$today);
+        if ($positions===null) return $result;
+        if ($positions['state']!=='ready') throw new RuntimeException('Orders unavailable');
+        $allowed=[];
+        foreach ($positions['orders'] as $order) {
+            $item=['id'=>$order['id'],'ref'=>$order['ref'],'currency'=>cpcc_financial_currency($order['currency']),
+                'review'=>!empty($order['review'])];
+            foreach (['total','paid','remaining','credit'] as $key) {
+                $item[$key]=isset($order[$key.'_minor'])?CustomerAccountAmount::money($order[$key.'_minor']):null;
+            }
+            $allowed[$order['id']]=$item;
+        }
+        // Intersect real document links with the orders authorized by the Operations service.
+        $p=MAIN_DB_PREFIX;
+        $entity=(int)$conf->entity;
+        if ($allowed) foreach (cpfc_rows($db,"SELECT DISTINCT e.fk_source,e.fk_target FROM {$p}element_element e
+            JOIN {$p}facture f ON f.rowid=e.fk_target AND f.entity=$entity AND f.fk_soc=$id
+            JOIN {$p}commande c ON c.rowid=e.fk_source AND c.entity=f.entity AND c.fk_soc=f.fk_soc
+            WHERE e.sourcetype='commande' AND e.targettype='facture'
+            AND (COALESCE(f.fk_projet,0)=0 OR f.fk_projet=c.fk_projet) ORDER BY e.fk_source") as $link) {
+            if (isset($allowed[$link->fk_source])) $result['links'][$link->fk_target][]=$allowed[$link->fk_source]['ref'];
+        }
+        $result['orders']=array_values($allowed);
+    } catch (Throwable $e) {
+        $result['orders']=false;
+        $result['links']=[];
+        if ($result['cash']===null) $result['cash']=false;
+        dol_syslog('Financial Center order statement unavailable',LOG_ERR);
+    }
+    return $result;
+}

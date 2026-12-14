@@ -84,7 +84,7 @@
 #cpfc .fc-search{margin-bottom:15px;gap:9px}
 #cpfc .fc-search label{display:flex;align-items:center;position:relative;flex:1;min-width:180px}
 #cpfc .fc-search label i{position:absolute;inset-inline-start:12px;color:var(--muted);pointer-events:none}
-#cpfc #fc-search{width:100%;padding-inline-start:40px}
+#cpfc #fc-search,#cpfc #fc-doc-query{width:100%;padding-inline-start:40px}
 #cpfc input::placeholder{color:#64748b;opacity:1}
 #cpfc .fc-summary{display:grid;grid-template-columns:minmax(0,1.45fr) repeat(3,minmax(0,1fr)) auto;align-items:center;gap:12px;padding:9px 10px;font-weight:650}
 #cpfc .fc-head{font-size:13px;background:#f1f5f9;color:var(--muted);border-radius:8px}
@@ -144,4 +144,44 @@
     #cpfc .fc-panel,#cpfc .fc-card{break-inside:avoid}
     #cpfc #fc-body{container-type:normal}
     #cpfc .fc-metrics,#cpfc .fc-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Staff account. Keep each currency and source distinct, even on narrow screens. */
+#cpfc .fc-current{color:var(--muted);font-weight:650}
+#cpfc .fc-identity h2{font-size:21px;overflow-wrap:anywhere}
+#cpfc :is(.fc-identity,.fc-book) h2 small{font-size:13px;color:var(--muted)}
+#cpfc #fc-shortcuts summary{cursor:pointer;font-weight:750;line-height:44px;color:#4338ca}
+#cpfc .fc-identity{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-block:10px}
+#cpfc .fc-identity header{margin:0;min-width:0}
+#cpfc #fc-shortcuts[open]{flex-basis:100%}
+#cpfc .fc-identity .fc-actions{margin-block:6px}
+#cpfc #fc-amounts,#cpfc .fc-doc>[role=cell]>*{min-width:0}
+#cpfc #fc-amounts .fc-money{display:block;white-space:normal;overflow-wrap:anywhere}
+#cpfc #fc-amounts p{padding-bottom:0}
+#cpfc .fc-register .fc-search{margin:0}
+#cpfc .fc-book{padding-block:20px 5px}
+#cpfc .fc-book+.fc-book{border-top:1px solid var(--border);margin-top:15px}
+#cpfc .fc-book h2 small{padding:2px 9px;background:#eef2ff;color:#4338ca;border-radius:14px}
+#cpfc .fc-book p{font-size:13px}
+#cpfc .fc-book [role=table]{margin-top:12px}
+#cpfc .fc-doc{display:grid;align-items:center;gap:12px;grid-template-columns:1.35fr 1fr repeat(3,minmax(0,1fr));padding:11px 14px;overflow-wrap:anywhere;font-weight:650}
+#cpfc :is([data-book=payments],[data-book=cash]) .fc-doc{grid-template-columns:1.35fr 1fr 2.1fr 1fr}
+#cpfc .fc-doc-heading{color:#334155;background:#f1f5f9;border-radius:9px;font-size:13px}
+#cpfc .fc-doc>div{min-width:0}
+#cpfc .fc-doc>div:last-child{text-align:end}
+#cpfc .fc-doc+.fc-doc:not(:nth-child(2)){border-top:1px solid var(--border)}
+#cpfc .fc-doc a{justify-content:start;min-height:42px;max-width:100%}
+#cpfc .fc-doc .fc-money{white-space:normal}
+#cpfc .fc-doc small:not(.fc-money small){display:block;color:var(--muted);font-weight:600;font-size:12px}
+#cpfc .fc-cell-label{display:none}
+@container (max-width:820px){
+    #cpfc #fc-amounts .fc-money{font-size:clamp(14px,4cqw,19px)}
+    #cpfc #fc-amounts .fc-money small{font-size:11px}
+    #cpfc .fc-book .fc-doc:not(.fc-doc-heading){display:block;padding:10px 0}
+    #cpfc .fc-book .fc-doc-heading{position:absolute;clip-path:inset(50%);width:1px;height:1px;padding:0;overflow:hidden}
+    #cpfc .fc-doc>[role=cell]{display:flex;align-items:baseline;justify-content:space-between;text-align:end;gap:9px;padding-block:4px}
+    #cpfc .fc-cell-label{display:block;color:var(--muted);font-size:13px;text-align:start;flex:none;max-width:40%}
+    #cpfc .fc-book [role=table]{margin-top:0}
+    #cpfc .fc-register select{flex:auto}
+    #cpfc .fc-doc>div:first-child{font-weight:850}
 }

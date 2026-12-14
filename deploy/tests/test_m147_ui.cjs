@@ -22,7 +22,7 @@ function html(model){
     try{
         for(const ar of [true,false])for(const width of [1366,390,320]){
             const p=await browser.newPage({viewport:{width,height:920},hasTouch:width<960});
-            let model={...data,ar};const errors=[];
+            let model={...data,ar,links:{...data.links,account:'/',invoice:'/invoice.php'}};const errors=[];
             p.on('pageerror',err=>errors.push(err.message));
             await p.route('**/*',async r=>{
                 const u=new URL(r.request().url());
@@ -49,12 +49,13 @@ function html(model){
             // An overdue invoice can exist without a confirmed order or a posted Boards entry.
             const statement=p.locator('.fc-summary a.fc-open');
             const destination=new URL(await statement.getAttribute('href'),p.url());
-            assert.equal(destination.pathname,'/balance.php','Statement must show the invoice summary');
+            assert.equal(destination.pathname,'/','Statement stays in Financial Center');
             assert.equal(destination.searchParams.get('socid'),'1');
-            assert.equal(destination.searchParams.has('view'),false);
+            assert.equal(destination.searchParams.get('view'),'account');
             assert.equal(destination.searchParams.has('customer'),false);
             await p.locator('[data-person]').click();
-            assert.equal(await statement.getAttribute('href'),await p.locator('.fc-detail a[href*="balance.php"]').getAttribute('href'));
+            assert.equal(await statement.getAttribute('href'),await p.locator('.fc-detail a[href*="view=account"]').getAttribute('href'));
+            assert.match(await p.locator('.fc-detail a[href*="balance.php"]').getAttribute('href'),/socid=1/);
             assert.match(await p.locator('.fc-detail a[href*="statement.php"]').getAttribute('href'),/customer=1/);
             assert.match(await p.locator('.fc-detail a[href*="boards"]').getAttribute('href'),/customer=1/);
             await fits();
@@ -97,8 +98,47 @@ function html(model){
             await fits();
             await p.goto('https://fixture.invalid/?all=1#clients');
             await p.locator('#fc-search').fill('2');
-            assert.match(await statement.getAttribute('href'),/balance\.php\?.*socid=2$/);
-            model={...model,links:{},bank:null,portfolio:null};
+            assert.match(await statement.getAttribute('href'),/view=account&socid=2$/);
+            const bill={id:17,ref:'INV-DIRECT',orders:[],project:'P-8',date:'2026-12-01',currency:'USD',total:50000,paid:30000,direct_paid:30000,applied_credit:0,remaining:20000};
+            const linked={...bill,id:18,ref:'INV-002',orders:['ORD-001'],currency:'RMB'};
+            model={...model,links:{...model.links,statement:'/statement.php'},portfolio:null,bank:null,
+                account:{id:2,name:'Atlas <img>',active:true,totals:{USD:bill,RMB:linked},invoices:[bill,linked],
+                orders:[{...linked,ref:'ORD-001'}],payments:[{ref:'PAY-1',document:bill.ref,invoice:17,date:'2026-12-09',amount:30000,currency:'USD'}],
+                cash:[{ref:'E-1',date:'2026-12-13',currency:'USD',direction:'spent',amount:34000}]}};
+            await statement.click();
+            await p.waitForSelector('#fc-documents',{timeout:4000});
+            assert.equal(await p.locator('.fc-book').count(),4);
+            await p.locator('#fc-shortcuts summary').click();
+            assert(await p.locator('#fc-shortcuts .fc-actions').isVisible());
+            await fits();
+            await p.locator('#fc-shortcuts summary').click();
+            assert.equal(await p.locator('.fc-doc:not(.fc-doc-heading)').count(),5);
+            assert.equal(await p.locator('main img').count(),0);
+            const invoice=p.locator('[data-book=invoices] a').first();
+            assert.match(await invoice.getAttribute('href'),/invoice.php\?.*id=17&socid=2/);
+            assert.match(await p.locator('#fc-amounts .primary').innerText(),/20,000.00 USD/);
+            assert.match(await p.locator('[data-book=orders]').innerText(),/INV-002/);
+            assert.match(await p.locator('[data-book=payments]').innerText(),/INV-DIRECT/);
+            assert.doesNotMatch(await p.locator('#fc-side a[aria-current]').getAttribute('href'),/socid|view=account/);
+            await fits();
+            if(output)await p.screenshot({path:path.join(output,'statement-'+(ar?'ar':'en')+width+'.png'),fullPage:true});
+            await p.selectOption('#fc-unit','USD');
+            assert.doesNotMatch(await p.locator('#fc-amounts').innerText(),/RMB/);
+            await p.selectOption('#fc-kind','payments');
+            assert.equal(await p.locator('.fc-book').count(),1);
+            await p.locator('#fc-doc-query').fill('PAY');
+            model={...model,account:{...model.account,orders:[],cash:null,payments:[{...model.account.payments[0],ref:'PAY-UPDATED'}]}};
+            await p.locator('.fc-top [data-do=refresh]').click();
+            await p.getByText('PAY-UPDATED',{exact:true}).waitFor({timeout:4000});
+            assert.equal(await p.locator('#fc-doc-query').inputValue(),'PAY');
+            await p.locator('#fc-doc-query').fill('');
+            await p.selectOption('#fc-kind','');
+            assert.equal(await p.locator('[data-book=cash]').count(),0);
+            assert.equal(await p.locator('[data-book=invoices] a').count(),1);
+            await fits();
+            await p.locator('.fc-toolbar a').click();
+            assert.equal(new URL(p.url()).hash,'#clients');
+            model={...model,links:{},bank:null,portfolio:null,account:null};
             await p.goto('https://fixture.invalid/?denied=1');
             assert.equal(await p.locator('.fc-card,.fc-person,a[href*="bank"]').count(),0);
             assert.deepEqual(errors,[]);

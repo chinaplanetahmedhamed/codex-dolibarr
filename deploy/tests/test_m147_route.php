@@ -6,7 +6,9 @@ function render147($mode){
     if($code!==0)throw new RuntimeException('Rendering failed');
     return implode("\n",$lines);
 }
-foreach(['external','entity'] as $mode)if(render147($mode)!=='DENIED')throw new RuntimeException('Boundary failed');
+foreach(['external','entity','blocked','unknown'] as $mode)if(render147($mode)!=='DENIED')throw new RuntimeException('Boundary failed');
+$customer=json_decode(render147('account'),true,512,JSON_THROW_ON_ERROR);
+if($customer['account']['id']!==7 || $customer['portfolio']!==null || $customer['bank']!==null)throw new RuntimeException('Statement scope');
 $staff=json_decode(render147('snapshot'),true,512,JSON_THROW_ON_ERROR);
 foreach(['statement','shipping','office','bank','suppliers','boards','receipts','bills','funds'] as $key){
     if(empty($staff['links'][$key]))throw new RuntimeException('Missing authorized destination '.$key);

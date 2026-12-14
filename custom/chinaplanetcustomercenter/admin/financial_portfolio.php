@@ -25,6 +25,10 @@ if ($right('chinaplanetcustomercenter','financial_read') || $right('chinaplanetc
 if (isModEnabled('invoice') && $right('facture','lire')) {
     $links['receipts']='/compta/paiement/list.php';
     $links['invoices']='/compta/facture/list.php';
+    if (cpfc_account_allowed($user,$entity)) {
+        $links['account']='/chinaplanetcustomercenter/admin/financial_portfolio.php';
+        $links['invoice']='/chinaplanetcustomercenter/invoice.php';
+    }
 }
 if ((isModEnabled('supplier_invoice') || isModEnabled('supplier')) &&
     (getDolGlobalString('MAIN_USE_NEW_SUPPLIERMOD') ? $right('supplier_invoice','lire') : $right('fournisseur','facture','lire'))) {
@@ -69,20 +73,31 @@ if (isModEnabled('chinaplanetoperations')) {
     }
 }
 
-$bank=null;
+$bank=$portfolio=$account=null;
+$accountView=GETPOST('view','alpha')==='account';
+if ($accountView) {
+    $requestedId=GETPOSTINT('socid');
+    if (empty($links['account']) || $requestedId<=0) accessforbidden();
+    $asOf=$today;
+    try { $account=cpfc_account($db,$user,$conf,$scope,$requestedId,$today); }
+    catch (Throwable $e) { $account=false; dol_syslog('Finance Center statement unavailable',LOG_ERR); }
+    if ($account===null) accessforbidden();
+    $workspaces=array_values(array_intersect($workspaces,[$requestedId]));
+} else {
+    try { $portfolio=cpfc_customers($db,$scope,$currency,$asOf); }
+    catch (Throwable $e) { dol_syslog('Finance Center customer data unavailable',LOG_ERR); }
+}
 if (cpfc_bank_allowed($user,$entity,isModEnabled('bank'))) {
     $links['bank']='/compta/bank/list.php';
     $links['lines']='/compta/bank/bankentries_list.php';
     $links['line']='/compta/bank/line.php';
-    try { $bank=array_values(cpfc_bank($db,$entity,$asOf,$currency)); }
+    try { if (!$accountView) $bank=array_values(cpfc_bank($db,$entity,$asOf,$currency)); }
     catch (Throwable $e) { $bank=false; dol_syslog('Finance Center bank data unavailable',LOG_ERR); }
 }
-try { $portfolio=cpfc_customers($db,$scope,$currency,$asOf); }
-catch (Throwable $e) { $portfolio=null; dol_syslog('Finance Center customer data unavailable',LOG_ERR); }
 
 foreach ($links as $key=>$path) $links[$key]=dol_buildpath($path,1);
 $model=['ar'=>$arabic,'today'=>$today,'asof'=>$asOf,'currency'=>$currency,'links'=>$links,
-    'bank'=>$bank,'portfolio'=>$portfolio,'workspaces'=>$workspaces,
+    'bank'=>$bank,'portfolio'=>$portfolio,'account'=>$account,'workspaces'=>$workspaces,
     'actor'=>(int)$user->id,'entity'=>$entity];
 $json=json_encode($model,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
 if (GETPOST('format','alpha')==='snapshot') {

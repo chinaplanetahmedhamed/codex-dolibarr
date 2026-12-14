@@ -19,11 +19,11 @@ const labels={
     clients:['users',t('Customer accounts','خزائن العملاء')],suppliers:['industry',t('Supplier workspaces','مساحات الموردين')],
     bills:['file-invoice-dollar',t('Supplier invoices','فواتير الموردين')],boards:['columns',t('Projects & Boards','المشاريع واللوحات')],
     shipping:['ship',t('Shipments','الشحنات')],invoices:['file-invoice',t('Customer invoices','فواتير العملاء')],
-    reports:['chart-bar',t('Financial reports','التقارير المالية')],statement:['list-alt',t('Orders & payments','الطلبيات والدفعات')],
-    balance:['wallet',t('Account statement','كشف الحساب')],review:['check-double',t('Review transactions','مراجعة الحركات')],
+    reports:['chart-bar',t('Financial reports','التقارير المالية')],statement:['list-alt',t('Boards ledger','دفتر حركات اللوحات')],
+    account:['list-alt',t('Customer statement','كشف حساب العميل')],balance:['wallet',t('Funds ledger','حركات الرصيد')],review:['check-double',t('Review transactions','مراجعة الحركات')],
     lines:['list-ul',t('All transactions','كل الحركات')],customers:['address-book',t('Customer Center','مركز العملاء')]
 };
-const section=()=>['clients','reports'].includes(location.hash.slice(1))?location.hash.slice(1):'overview';
+const section=()=>inAccount()?'account':['clients','reports'].includes(location.hash.slice(1))?location.hash.slice(1):'overview';
 function url(key,params={}) {
     if(!data.links[key])return '';
     const u=new URL(data.links[key],location.origin);
@@ -44,7 +44,7 @@ function btn(id,label,glyph='',cls='') {
 }
 function navigation(){
     const item=key=>['overview','clients','reports'].includes(key)?
-        '<a href="#'+key+'" '+(section()===key?'aria-current="page"':'')+'>'+icon(labels[key][0])+labels[key][1]+'</a>':link(key);
+        '<a href="'+home(key)+'" '+(section()===key||(inAccount()&&key==='clients')?'aria-current="page"':'')+'>'+icon(labels[key][0])+labels[key][1]+'</a>':link(key);
     const group=(label,keys)=>{
         const rows=keys.map(item).join('');
         return rows?'<h3>'+label+'</h3>'+rows:'';
@@ -94,9 +94,104 @@ function treasury(){
         link('lines',{search_account:a.id},'','', 'list-ul')+'</header>'+(lines?'<div class="fc-ledger">'+lines+'</div>':empty(t('No entries yet.','لا توجد حركات بعد.')))+'</section>'+
         '<section class="fc-panel">'+activity(a)+'</section></div>';
 }
-function customerActions(c){
+const inAccount=()=>data.account!=null;
+const home=key=>(inAccount()?url('account'):'')+'#'+key;
+let ledgerKind='', ledgerCurrency='', ledgerQuery='';
+function openAccount(c,cls=''){
+    const text=t('Statement','كشف الحساب');
+    return data.links.account?link('account',{view:'account',socid:c.id},cls,text,'list-alt'):
+        link('balance',{socid:c.id},cls,text,'list-alt');
+}
+function customerAccount(){
+    if(!data.account)return '<div class="fc-toolbar"><a href="'+home('clients')+'">'+labels.clients[1]+'</a></div>'+fail();
+    const c=data.account;
+    const kinds=accountKinds(c);
+    if(!Object.hasOwn(kinds,ledgerKind))ledgerKind='';
+    const codes=[...new Set(Object.keys(kinds).flatMap(k=>Array.isArray(c[k])?c[k].map(r=>r.currency):[]))].sort();
+    if(!codes.includes(ledgerCurrency))ledgerCurrency='';
+    return '<div class="fc-toolbar"><a href="'+home('clients')+'">'+icon(ar?'arrow-right':'arrow-left')+labels.clients[1]+'</a>'+
+        '<span class="fc-current">'+t('Current balances','الأرصدة الحالية')+' · <bdi>'+esc(data.today)+'</bdi></span></div>'+
+        '<section class="fc-panel fc-identity"><header><h2><bdi>'+esc(c.name)+'</bdi> <small>#'+c.id+'</small></h2></header>'+
+        '<details id="fc-shortcuts"><summary>'+t('Account actions','إجراءات الحساب')+'</summary>'+customerActions(c,true)+'</details></section><div id="fc-amounts">'+accountAmounts(c)+'</div>'+
+        '<section class="fc-panel fc-register"><div class="fc-search"><label>'+icon('search')+
+        '<input type="search" id="fc-doc-query" value="'+esc(ledgerQuery)+'" placeholder="'+t('Reference or project','المرجع أو المشروع')+
+        '" aria-label="'+t('Search account','بحث في الحساب')+'"></label><select id="fc-kind" aria-label="'+t('Record type','نوع المستند')+'">'+
+        opt('',t('All records','كل المستندات'),!ledgerKind)+Object.entries(kinds).map(([key,name])=>opt(key,name,key===ledgerKind)).join('')+
+        '</select><select id="fc-unit" aria-label="'+t('Currency','العملة')+'">'+opt('',t('All currencies','كل العملات'),!ledgerCurrency)+
+        codes.map(code=>opt(code,code,code===ledgerCurrency)).join('')+'</select></div>'+
+        '<div id="fc-documents">'+accountDocuments(c)+'</div></section>';
+}
+function accountKinds(c){
+    const kinds={invoices:t('Invoices','الفواتير')};
+    if(c.orders!=null)kinds.orders=t('Confirmed orders','الطلبيات المؤكدة');
+    kinds.payments=t('Payment allocations','توزيع الدفعات');
+    if(c.cash!=null)kinds.cash=t('Posted Boards entries','حركات اللوحات المُرحّلة');
+    return kinds;
+}
+function accountAmounts(c){
+    const totals=Object.entries(c.totals).filter(([code])=>!ledgerCurrency||code===ledgerCurrency);
+    const amount=key=>totals.map(([code,v])=>money(v[key],code)).join('');
+    if(!totals.length)return empty(t('No invoices in this currency.','لا توجد فواتير بالعملة المحددة.'));
+    return '<section class="fc-metrics">'+
+        metric(t('Invoice balance due','المتبقي على الفواتير'),amount('remaining'),'primary','file-invoice-dollar')+
+        metric(t('Total invoiced','إجمالي الفواتير'),amount('total'),'net','file-invoice')+
+        metric(t('Direct payments','دفعات على الفواتير'),amount('direct_paid'),'in','receipt')+
+        metric(t('Applied credit','الرصيد المطبّق'),amount('applied_credit'),'net','wallet')+
+        '</section><p class="fc-note">'+t('Totals cover all invoices in the selected currency. Order balances and Boards entries are shown separately.',
+        'الإجماليات لكل الفواتير بالعملة المحددة. أرصدة الطلبيات وحركات اللوحات معروضة بشكل منفصل.')+'</p>';
+}
+function accountDocuments(c){
+    const kinds=accountKinds(c), keyword=ledgerQuery.trim().toLowerCase();
+    const ref=v=>'<bdi>'+esc(v)+'</bdi>';
+    const detail=(id,name)=>id&&c.active?link('invoice',{id,socid:c.id},'',ref(name),'file-invoice'):ref(name);
+    const heading=t('Reference','المرجع'), total=t('Total','الإجمالي'),paid=t('Paid','المسدد'),due=t('Remaining','المتبقي'),
+        amount=t('Amount','المبلغ'),date=t('Date','التاريخ');
+    const cols={invoices:[heading,t('Order','الطلبية'),total,paid,due],orders:[heading,t('Invoice','الفاتورة'),total,paid,due],
+        payments:[heading,date,t('Applied to','المستند'),amount],cash:[heading,date,t('Movement','الحركة'),amount]};
+    const byOrder=new Map();
+    for(const inv of c.invoices)for(const key of inv.orders){
+        if(!byOrder.has(key))byOrder.set(key,[]);
+        byOrder.get(key).push(inv);
+    }
+    const small=s=>'<small>'+s+'</small>';
+    const review=t('Needs review','يحتاج مراجعة');
+    function cells(key,r,related){
+        const sum=money(r.amount,r.currency);
+        if(key==='payments')return [ref(r.ref),ref(r.date),detail(r.invoice,r.document)+(r.deposit?small(t('Deposit','دفعة مقدمة')):''),sum];
+        if(key==='cash')return [ref(r.ref),ref(r.date),
+            (r.direction==='received'?t('Received','وارد'):t('Paid for customer','مدفوع للعميل أو لحسابه'))+
+            (r.reversal?small(t('Reversal','قيد عكسي')):r.reversed?small(t('Reversed','تم عكسه')):''),sum];
+        const bill=key==='invoices';
+        const first=bill?detail(r.id,r.ref)+small([r.date?.slice(0,10),r.project].filter(Boolean).map(ref).join(' · ')):
+            ref(r.ref)+(r.review?small(review):'');
+        const match=bill?(r.orders.map(ref).join(' · ')||(Array.isArray(c.orders)?t('No visible order','لا تظهر طلبية مرتبطة'):'—')):
+            related.map(i=>detail(i.id,i.ref)).join(' ')||'—';
+        const credit=Number(r.credit)>0?small(t('Credit','رصيد دائن')+' '+money(r.credit,r.currency)):'';
+        const late=bill&&r.remaining>0&&r.due_date&&r.due_date!=='0000-00-00'&&r.due_date<data.today;
+        return [first,match,money(r.total,r.currency),money(r.paid,r.currency)+(r.applied_credit>0?small(t('Includes credit','منها رصيد')+' '+money(r.applied_credit,r.currency)):''),
+            '<strong class="'+(r.remaining>0?'out':r.remaining==null?'':'in')+'">'+money(r.remaining,r.currency)+'</strong>'+credit+
+            (bill&&r.review?small(t('Closed · check settlement','مغلقة · راجع التسوية')):late?small(t('Overdue','متأخرة')+' · '+ref(r.due_date)):r.remaining!=null&&Number(r.remaining)===0?small(t('Paid','مسدد')):'')];
+    }
+    return Object.entries(kinds).filter(([key])=>!ledgerKind||key===ledgerKind).map(([key,name])=>{
+        const head='<section class="fc-book" data-book="'+key+'"><h2>'+name;
+        if(c[key]===false)return head+'</h2>'+fail()+'</section>';
+        const rows=c[key].filter(r=>!ledgerCurrency||ledgerCurrency===r.currency).map(r=>{
+            const related=key==='orders'?byOrder.get(r.ref)||[]:[];
+            if(keyword&&![r.ref,r.project,r.document,...(r.orders||[]),...related.map(i=>i.ref)].some(v=>v&&String(v).toLowerCase().includes(keyword)))return '';
+            return '<div class="fc-doc" role="row">'+cells(key,r,related).map((html,i)=>
+                '<div role="cell"><span class="fc-cell-label" aria-hidden="true">'+cols[key][i]+'</span><div>'+html+'</div></div>').join('')+'</div>';
+        }).filter(Boolean);
+        const note=key==='payments'?t('Each row shows the portion of a payment applied to one document.','كل سطر يوضح الجزء المخصّص من الدفعة لمستند واحد.'):
+            key==='cash'?t('A receipt may also appear above. These movements do not increase the invoice balance.','قد يظهر نفس الإيصال في الدفعات أعلاه. هذه الحركات لا تزيد المتبقي على الفواتير.'):'';
+        const blank=keyword||ledgerCurrency?t('No matching records.','لا توجد نتائج مطابقة.'):key==='orders'?t('No confirmed orders.','لا توجد طلبيات مؤكدة.'):t('No records.','لا توجد حركات.');
+        return head+' <small>'+rows.length+'</small></h2>'+(note?'<p>'+note+'</p>':'')+(rows.length?
+            '<div role="table" aria-label="'+name+'"><div role="row" class="fc-doc fc-doc-heading">'+cols[key].map(title=>'<div role="columnheader">'+title+'</div>').join('')+
+            '</div>'+rows.join('')+'</div>':empty(blank))+'</section>';
+    }).join('');
+}
+function customerActions(c,current=false){
     const id={socid:c.id};
-    return '<div class="fc-actions">'+link('balance',id)+link('statement',{customer:c.id})+(c.active?link('entry',id)+link('funds',id):'')+
+    return '<div class="fc-actions">'+(!current&&data.links.account?openAccount(c):'')+link('balance',id)+link('statement',{customer:c.id})+(c.active?link('entry',id)+link('funds',id):'')+
         (data.workspaces.includes(c.id)?link('boards',{customer:c.id}):'')+link('review',id)+link('shipping',id)+link('invoices',id)+'</div>';
 }
 const fields=[
@@ -127,7 +222,7 @@ function customerRows(){
             '<div data-label="'+fields[0][1]+'">'+values('available')+'</div>'+
             '<div data-label="'+fields[3][1]+'" class="'+(c.late?'out':'')+'">'+values('overdue')+'</div>'+
             '<div data-label="'+fields[4][1]+'">'+values('required_funding')+'</div>'+
-            link('balance',{socid:c.id},'fc-open',t('Statement','كشف الحساب'),'list-alt')+'</div>'+
+            openAccount(c,'fc-open')+'</div>'+
             (opened?'<div class="fc-detail">'+customerActions(c)+entries.map(([code,v])=>breakdown(v,code)).join('')+
             '<p>'+t('Estimated funds in USD','الرصيد التقريبي بالدولار')+' '+money(c.usd,'USD')+'</p></div>':'')+'</article>';
     }).join('');
@@ -144,7 +239,7 @@ function customerPanel(){
         '<select aria-label="'+t('Currency','العملة')+'" id="fc-currency">'+opt('',t('All currencies','كل العملات'),!currency)+currencies.map(c=>opt(c,c,c===currency)).join('')+'</select>'+
         '<select aria-label="'+t('Status','الحالة')+'" id="fc-filter">'+opt('',t('All accounts','كل الحسابات'),!filter)+opt('late',t('Overdue invoices','فواتير متأخرة'),filter==='late')+opt('gap',t('Funding gap','فرق تغطية'),filter==='gap')+'</select></div>'+
         '<div id="fc-rows"></div><p class="fc-note">'+t('The funding gap covers commitments. Open Statement for the invoice balance.','فرق التغطية يخص الالتزامات. افتح كشف الحساب لمراجعة المتبقي على الفواتير.')+
-        (data.links.statement?t(' For confirmed orders and posted cash movements, expand the customer and choose Orders &amp; payments.',' للطلبيات المؤكدة والحركات النقدية المُرحّلة، افتح تفاصيل العميل واختر «الطلبيات والدفعات».'):'')+'</p></section>';
+        (data.links.account?t(' Orders and payments appear with their source documents.',' يعرض الكشف الطلبيات والدفعات مع المستندات المرتبطة بها.'):'')+'</p></section>';
 }
 function reports(){
     const p=data.portfolio;
@@ -171,6 +266,7 @@ function showMenu(){
     root.querySelector('#fc-body').inert=compact.matches&&menu;
 }
 function draw(){
+    const actionsOpen=root.querySelector('#fc-shortcuts')?.open;
     const saved=root.contains(document.activeElement)?document.activeElement:null;
     const old=saved?.id;
     const start=saved?.selectionStart,end=saved?.selectionEnd;
@@ -183,12 +279,13 @@ function draw(){
         '<h1>'+(view==='overview'?t('Financial Center','المركز المالي'):labels[view][1])+'</h1>'+
         '<a href="'+esc(langUrl.pathname+langUrl.search+langUrl.hash)+'" class="fc-language">'+(ar?'EN':'عربي')+'</a>'+
         '<span id="fc-sync" role="status"></span>'+btn('refresh','<span class="fc-sr">'+t('Refresh','تحديث')+'</span>','sync-alt')+'</div>'+
-        '<div class="fc-main"><div class="fc-toolbar"><label>'+t('As of','حتى تاريخ')+'<input id="fc-date" type="date" value="'+data.asof+'" max="'+data.today+'"></label>'+
+        '<div class="fc-main">'+(inAccount()?customerAccount():'<div class="fc-toolbar"><label>'+t('As of','حتى تاريخ')+'<input id="fc-date" type="date" value="'+data.asof+'" max="'+data.today+'"></label>'+
         '<div class="fc-actions">'+(view==='overview'?
         link(data.links.funds?'funds':'receipts',{},'fc-positive',data.links.funds?t('Customer receipt','استلام دفعة'):labels.receipts[1],'arrow-down')+
         link('office',{},'fc-negative',t('Office expense','مصروف مكتب'),'plus')+link('entry',{},'fc-neutral',t('Customer entry','حركة عميل'),'exchange-alt'):'<a href="#overview">'+icon('th-large')+labels.overview[1]+'</a>')+
-        '</div></div>'+(view==='reports'?reports():(view==='overview'?treasury():'')+customerPanel())+'</div></div>';
+        '</div></div>'+(view==='reports'?reports():(view==='overview'?treasury():'')+customerPanel()))+'</div></div>';
     showMenu();
+    if(actionsOpen&&root.querySelector('#fc-shortcuts'))root.querySelector('#fc-shortcuts').open=true;
     if(root.querySelector('#fc-rows'))root.querySelector('#fc-rows').innerHTML=customerRows();
     const current=old?document.getElementById(old):saved?.dataset.person?root.querySelector('[data-person="'+saved.dataset.person+'"]'):null;
     if(current){current.focus({preventScroll:true});if(start!=null)current.setSelectionRange(start,end);}
@@ -250,11 +347,14 @@ function showDay(e){
 root.addEventListener('pointerover',showDay);
 root.addEventListener('focusin',showDay);
 root.addEventListener('input',e=>{
+    if(e.target.id==='fc-doc-query'){ledgerQuery=e.target.value;root.querySelector('#fc-documents').innerHTML=accountDocuments(data.account);}
     if(e.target.id==='fc-search'){query=e.target.value;root.querySelector('#fc-rows').innerHTML=customerRows();}
 });
 root.addEventListener('change',e=>{
     const value=e.target.value;
     switch(e.target.id){
+    case 'fc-kind':ledgerKind=value;break;
+    case 'fc-unit':ledgerCurrency=value;break;
     case 'fc-filter': filter=value;break;
     case 'fc-currency':currency=value;break;
     case 'fc-account':account=value;break;

@@ -15,7 +15,7 @@ $user=new class {
     function hasRight(...$keys){return implode('.',$keys)==='chinaplanetcustomercenter.write';}
 };
 if ($mode==='external')$user->socid=66;
-if ($mode==='limited')$user->admin=0;
+if ($mode==='limited'||$mode==='blocked')$user->admin=0;
 if ($mode==='entity')$user->entity=3;
 $db=new class {
     function query($sql){return new ArrayIterator($this->rows($sql));}
@@ -23,7 +23,7 @@ $db=new class {
         if(!preg_match('/^(SELECT|SHOW) /i',$sql))throw new Exception('Unexpected write');
         if(str_contains($sql,'fixture_user WHERE'))return [(object)['rowid'=>5,'entity'=>1,'admin'=>1]];
         if(str_starts_with($sql,'SHOW'))return [true];
-        if(str_contains($sql,'fixture_societe s WHERE') && str_contains($sql,'(s.entity=1)'))return [(object)['rowid'=>7,'nom'=>'QA </script><img>','status'=>1,'client'=>1]];
+        if(preg_match('/FROM fixture_societe s\s+WHERE /',$sql) && str_contains($sql,'s.entity=1') && !str_contains($sql,'s.rowid=999'))return [(object)['rowid'=>7,'nom'=>'QA </script><img>','status'=>1,'client'=>1]];
         return [];
     }
     function escape($s){return $s;}
@@ -36,7 +36,12 @@ function dol_syslog(...$args){throw new RuntimeException($args[0]);}
 function accessforbidden(...$args){exit('DENIED');}
 function dol_print_date(...$args){return '2026-12-14';}
 function dol_now(){return time();}
-function GETPOST($key,$type){global $mode;return $mode==='snapshot'&&$key==='format'?'snapshot':'';}
+function GETPOSTINT($key){global $mode;return $mode==='unknown'?999:7;}
+function GETPOST($key,$type){
+    global $mode;
+    if($key==='view' && in_array($mode,['account','blocked','unknown'],true))return 'account';
+    return in_array($mode,['snapshot','account','blocked','unknown'],true)&&$key==='format'?'snapshot':'';
+}
 function getDolGlobalString($key){return '';}
 function getDolGlobalInt($key){return 0;}
 function isModEnabled($key){return true;}
