@@ -96,12 +96,12 @@ function treasury(){
 }
 function customerActions(c){
     const id={socid:c.id};
-    return '<div class="fc-actions">'+link('statement',{customer:c.id})+link('balance',id)+(c.active?link('entry',id)+link('funds',id):'')+
+    return '<div class="fc-actions">'+link('balance',id)+link('statement',{customer:c.id})+(c.active?link('entry',id)+link('funds',id):'')+
         (data.workspaces.includes(c.id)?link('boards',{customer:c.id}):'')+link('review',id)+link('shipping',id)+link('invoices',id)+'</div>';
 }
 const fields=[
     ['available',t('Available','المتاح')],['obligations',t('Commitments','الالتزامات')],
-    ['unpaid_invoices',t('Unpaid','غير المدفوع')],['overdue',t('Overdue','المتأخر')],
+    ['unpaid_invoices',t('Unpaid invoices','فواتير غير مدفوعة')],['overdue',t('Overdue invoices','فواتير متأخرة')],
     ['required_funding',t('Funding gap','فرق التغطية')],['supplier_remaining',t('Supplier commitments','التزامات الموردين')],
     ['future_services',t('Future services','خدمات متوقعة')]
 ];
@@ -127,7 +127,7 @@ function customerRows(){
             '<div data-label="'+fields[0][1]+'">'+values('available')+'</div>'+
             '<div data-label="'+fields[3][1]+'" class="'+(c.late?'out':'')+'">'+values('overdue')+'</div>'+
             '<div data-label="'+fields[4][1]+'">'+values('required_funding')+'</div>'+
-            link(data.links.statement?'statement':'balance',data.links.statement?{customer:c.id}:{socid:c.id},'fc-open',t('Statement','الكشف'),'list-alt')+'</div>'+
+            link('balance',{socid:c.id},'fc-open',t('Statement','كشف الحساب'),'list-alt')+'</div>'+
             (opened?'<div class="fc-detail">'+customerActions(c)+entries.map(([code,v])=>breakdown(v,code)).join('')+
             '<p>'+t('Estimated funds in USD','الرصيد التقريبي بالدولار')+' '+money(c.usd,'USD')+'</p></div>':'')+'</article>';
     }).join('');
@@ -143,7 +143,8 @@ function customerPanel(){
         '<div class="fc-search"><label>'+icon('search')+'<input type="search" id="fc-search" placeholder="'+t('Search by customer name or number','ابحث باسم العميل أو رقمه')+'" aria-label="'+t('Customer search','بحث العملاء')+'" value="'+esc(query)+'"></label>'+
         '<select aria-label="'+t('Currency','العملة')+'" id="fc-currency">'+opt('',t('All currencies','كل العملات'),!currency)+currencies.map(c=>opt(c,c,c===currency)).join('')+'</select>'+
         '<select aria-label="'+t('Status','الحالة')+'" id="fc-filter">'+opt('',t('All accounts','كل الحسابات'),!filter)+opt('late',t('Overdue invoices','فواتير متأخرة'),filter==='late')+opt('gap',t('Funding gap','فرق تغطية'),filter==='gap')+'</select></div>'+
-        '<div id="fc-rows"></div><p class="fc-note">'+t('The funding gap covers commitments. Open the statement for the remaining order balance.','فرق التغطية يخص الالتزامات. افتح الكشف لمعرفة المتبقي على العميل من قيمة الطلبية.')+'</p></section>';
+        '<div id="fc-rows"></div><p class="fc-note">'+t('The funding gap covers commitments. Open Statement for the invoice balance.','فرق التغطية يخص الالتزامات. افتح كشف الحساب لمراجعة المتبقي على الفواتير.')+
+        (data.links.statement?t(' For confirmed orders and posted cash movements, expand the customer and choose Orders &amp; payments.',' للطلبيات المؤكدة والحركات النقدية المُرحّلة، افتح تفاصيل العميل واختر «الطلبيات والدفعات».'):'')+'</p></section>';
 }
 function reports(){
     const p=data.portfolio;

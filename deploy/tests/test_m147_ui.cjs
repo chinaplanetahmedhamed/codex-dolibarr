@@ -46,13 +46,24 @@ function html(model){
             assert.match(await p.locator('.fc-card.primary').innerText(),/RMB/);
             await p.locator('#fc-search').fill('Atlas');
             assert.equal(await p.locator('.fc-person').count(),1);
+            // An overdue invoice can exist without a confirmed order or a posted Boards entry.
+            const statement=p.locator('.fc-summary a.fc-open');
+            const destination=new URL(await statement.getAttribute('href'),p.url());
+            assert.equal(destination.pathname,'/balance.php','Statement must show the invoice summary');
+            assert.equal(destination.searchParams.get('socid'),'1');
+            assert.equal(destination.searchParams.has('view'),false);
+            assert.equal(destination.searchParams.has('customer'),false);
             await p.locator('[data-person]').click();
+            assert.equal(await statement.getAttribute('href'),await p.locator('.fc-detail a[href*="balance.php"]').getAttribute('href'));
+            assert.match(await p.locator('.fc-detail a[href*="statement.php"]').getAttribute('href'),/customer=1/);
             assert.match(await p.locator('.fc-detail a[href*="boards"]').getAttribute('href'),/customer=1/);
             await fits();
-            model={...model,bank:false};
+            model={...model,bank:false,links:{...model.links,statement:null}};
             await p.locator('.fc-top [data-do=refresh]').click();
             await p.waitForSelector('.fc-empty [data-do=refresh]');
             assert.equal(await p.locator('#fc-search').inputValue(),'Atlas');
+            assert.equal(await statement.getAttribute('href'),destination.pathname+destination.search);
+            assert.equal(await p.locator('.fc-detail a[href*="statement.php"]').count(),0);
             await p.locator('#fc-search').fill('');
             await p.selectOption('#fc-filter','late');
             assert.equal(await p.locator('.fc-person').count(),1);
@@ -84,6 +95,9 @@ function html(model){
                 document.querySelector('#id-top').getBoundingClientRect().bottom),'ERP menu overlaps finance navigation at '+width);
             assert.equal(await p.locator('.fc-breakdown').count(),2);
             await fits();
+            await p.goto('https://fixture.invalid/?all=1#clients');
+            await p.locator('#fc-search').fill('2');
+            assert.match(await statement.getAttribute('href'),/balance\.php\?.*socid=2$/);
             model={...model,links:{},bank:null,portfolio:null};
             await p.goto('https://fixture.invalid/?denied=1');
             assert.equal(await p.locator('.fc-card,.fc-person,a[href*="bank"]').count(),0);
