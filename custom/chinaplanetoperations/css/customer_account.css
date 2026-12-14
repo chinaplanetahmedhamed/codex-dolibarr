@@ -134,3 +134,31 @@
  #cpo-account.account-ui.supplier-account .account-sidebar-links{flex-direction:row;flex-wrap:wrap}
  #cpo-account.account-ui.supplier-account .account-sidebar-links a{width:auto}
 }
+
+/* Staff order balance and its source documents. Cash totals retain their own section. */
+#cpo-account .order-balances{margin-block:0 20px;padding-block-end:12px;border-bottom:1px solid var(--account-line)}
+#cpo-account .order-balances h2,#cpo-account .account-cash-title{margin:0 0 6px;font:inherit;font-size:16px;font-weight:700;color:var(--account-strong,inherit)}
+#cpo-account .order-muted,#cpo-account .order-credit{margin:4px 0 8px;font-size:13px;line-height:1.65;color:var(--account-muted)}
+#cpo-account .order-position{padding:12px 0 6px;break-inside:avoid}
+#cpo-account .order-position+.order-position{border-top:1px solid var(--account-line)}
+#cpo-account .order-numbers,#cpo-account .order-payment{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:baseline;gap:12px}
+#cpo-account .order-numbers>div,#cpo-account .order-payment>*{min-width:0;overflow-wrap:anywhere}
+#cpo-account .order-numbers>div>span:first-child{display:block;color:var(--account-muted);font-size:13px;margin-bottom:4px}
+#cpo-account .order-figure bdi,#cpo-account .order-ref :last-child{font-size:16px;font-variant-numeric:tabular-nums;font-weight:650}
+#cpo-account .order-figure:last-child bdi{color:var(--account-link,inherit);font-weight:800;font-size:19px}
+#cpo-account .order-review{font-weight:650;color:var(--account-bad,inherit)}
+#cpo-account .order-payments{margin:2px 0 0;padding:0;border:0;background:transparent}
+#cpo-account .order-payments summary{display:list-item;cursor:pointer;color:var(--account-link,inherit);padding-block:10px;font-size:13px;width:fit-content}
+#cpo-account .order-payment{font-size:13px;font-variant-numeric:tabular-nums;border-top:1px solid var(--account-line);padding:10px 0}
+@media screen and (max-width:1020px){
+ #cpo-account .order-numbers,#cpo-account .order-payment{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #cpo-account .order-figure:last-child bdi{font-size:17px}
+ #cpo-account .order-payments summary{min-height:44px}
+}
+@media print{
+ #cpo-account .order-balances{--account-muted:#334155;--account-line:#cbd5e1;--account-link:#152535;color:#111;background:white}
+ #cpo-account .order-numbers .order-figure bdi,#cpo-account .order-payment{font-size:10pt}
+ #cpo-account .order-payment a{color:#152535}
+ #cpo-account .order-payments summary{padding:4px 0}
+ #cpo-account .order-position{padding-block:6px}
+}

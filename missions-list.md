@@ -86,3 +86,7 @@ Owner Ahmed Hamed; executor Codex. Local repair of project statement scope and e
 M144 release checkpoint2026-12-08: Ahmed authorized backup/live. Seven-file source deployed on canonical backup-ERP; native lint/service31/HTTP10, independent hashes/settings/TLS and authenticated staff GET passed. External-customer sign-in/desktop/mobile acceptance pending; live not deployed. [Receipt](docs/evidence/m144-backup-20261208.json), [workflow](docs/MISSIONS/M144_WORKFLOW_ACCEPTANCE.md). No financial publication or settings changes.
 
 M144 final r5 —2026-12-08: source5646d90a deployed to canonical backup-ERP and live; seven hashes identical. Native37 checks/HTTP10 each and live authenticated AR/EN desktop/390px home, menu and project-statement checks passed. Native Translate ETA-format regression fixed after verified source recovery. Customer cash activation/approval unchanged; backup external login and fresh post-r5 staff-home check remain unverified. [Final evidence](docs/evidence/m144-release-20261208.json).
+
+## M146 — Customer order balance, 2026-12-14
+
+Owner Ahmed Hamed. Codex, open for local work in `custom/chinaplanetoperations`. [Scope and verification](docs/MISSIONS/M146_ORDER_BALANCE.md). Show customer order balances separately from cash coverage in staff statements.
