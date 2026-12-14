@@ -1,23 +1,21 @@
 <?php
-$root = dirname(__DIR__, 2);
-$page = file_get_contents($root.'/custom/chinaplanetcustomercenter/admin/financial_portfolio.php');
-$css = file_get_contents($root.'/custom/chinaplanetcustomercenter/css/ux_fixes.css');
+$dir=dirname(__DIR__,2).'/custom/chinaplanetcustomercenter/';
+$page=file_get_contents($dir.'admin/financial_portfolio.php');
+$css=file_get_contents($dir.'css/finance_center.css');
+$view=file_get_contents($dir.'js/finance_center.js');
 
-$checks = array(
-    'responsive table classes' => substr_count($page, 'cpad-responsive-table') === 2,
-    'totals mobile labels' => strpos($page, 'data-label="Currency / العملة"') !== false && strpos($page, 'data-label="Required Funding / التمويل المطلوب"') !== false,
-    'customer mobile labels' => strpos($page, 'data-label="Customer / العميل"') !== false && strpos($page, 'data-label="Action / إجراء"') !== false,
-    'mobile card breakpoint' => strpos($css, '@media (max-width: 768px)') !== false,
-    'mobile rows become cards' => strpos($css, '.cpad-responsive-table tbody tr{display:block') !== false,
-    'mobile values do not truncate' => strpos($css, 'text-overflow:clip;white-space:normal') !== false,
-    'desktop minimum remains' => strpos($css, '.cpad-finance-portfolio-theme .cpad-table{min-width:680px}') !== false,
-);
-
-foreach ($checks as $label => $passed) {
-    if (!$passed) {
-        fwrite(STDERR, "M028-C04 FAIL: {$label}\n");
-        exit(1);
-    }
+// M147 replaces the legacy pair of wide tables with expandable customer rows and labelled reports.
+$checks = [
+    'versioned finance assets'=>str_contains($page,'finance_center.css') && str_contains($page,'finance_center.js'),
+    'labelled totals'=>str_contains($view,'<dt>') && str_contains($view,'<dd>') && str_contains($view,'فرق التغطية'),
+    'customer amounts carry currency'=>str_contains($view,'money(v[k]||0,code)') && str_contains($view,'data-label='),
+    'mobile breakpoint'=>str_contains($css,'@container (max-width:960px)'),
+    'mobile rows display labels'=>str_contains($css,'content:attr(data-label)'),
+    'long amounts wrap'=>preg_match('/\.fc-money\{[^}]*overflow-wrap:anywhere/',$css),
+    'desktop columns'=>str_contains($css,'repeat(3,minmax(0,1fr))'),
+    'mobile actions'=>str_contains($view,'aria-expanded') && str_contains($view,'customerActions(c)'),
+];
+foreach ($checks as $label=>$passed) {
+    if (!$passed) throw new RuntimeException('M028-C04 FAIL '.$label);
 }
-
 echo "M028_C04_FINANCIAL_PORTFOLIO_MOBILE=PASS\n";

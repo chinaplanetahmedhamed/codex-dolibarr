@@ -89,4 +89,8 @@ M144 final r5 —2026-12-08: source5646d90a deployed to canonical backup-ERP and
 
 ## M146 — Customer order balance, 2026-12-14
 
-Owner Ahmed Hamed. Codex, open for local work in `custom/chinaplanetoperations`. [Scope and verification](docs/MISSIONS/M146_ORDER_BALANCE.md). Show customer order balances separately from cash coverage in staff statements.
+Owner Ahmed Hamed. Codex deployed the staff order balance pilot in `custom/chinaplanetoperations` to Backup ERP only. [Scope and verification](docs/MISSIONS/M146_ORDER_BALANCE.md). Staff view checked. Restricted-role and browser export checks remain open.
+
+## M147 — Financial Center, 2026-12-14
+
+Ahmed Hamed approved the [unified staff financial center](docs/MISSIONS/M147_FINANCE_CENTER.md) and a scoped Backup ERP release after verification. Codex owns delivery. No production deployment.

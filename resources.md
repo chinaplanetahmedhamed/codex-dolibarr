@@ -149,4 +149,8 @@ M144 final r5 —2026-12-08: source5646d90a deployed to canonical backup-ERP and
 
 ### M146 | Operations staff order balance | 2026-12-14
 
-[Local verification](docs/MISSIONS/M146_ORDER_BALANCE.md). The existing `custom/chinaplanetoperations/tasks/account.php` route uses `class/CustomerOrderBalance.class.php` for order totals, linked invoice allocations and bank evidence in the staff view, print and Excel. No changes to cash recording or portal publication. Local synthetic checks only. Staging and live are unchanged.
+[Local and Backup ERP verification](docs/MISSIONS/M146_ORDER_BALANCE.md). The existing `custom/chinaplanetoperations/tasks/account.php` route uses `class/CustomerOrderBalance.class.php` for order totals, linked invoice allocations and bank evidence in the staff view, print and Excel. Backup ERP runs the nine M146 files from `83cfe403`. No changes to cash recording, portal publication or production.
+
+### M147 | Unified Financial Center | 2026-12-14
+
+[Financial Center](docs/MISSIONS/M147_FINANCE_CENTER.md) at `custom/chinaplanetcustomercenter/admin/financial_portfolio.php` brings treasury, customer statements, project boards, suppliers and office expenses into the existing staff route. It reuses the applicable native record, service and authorization at each destination.

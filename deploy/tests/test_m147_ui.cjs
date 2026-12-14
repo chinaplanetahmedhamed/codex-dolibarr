@@ -1,0 +1,78 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const base=path.resolve(__dirname,'../..');
+const output=process.env.M147_PREVIEW;
+const cc='/custom/chinaplanetcustomercenter/';
+const account={id:7,name:'Office 01',currency:'USD',balance:42850.75,in:30000,out:12500,
+    days:{8:{in:5000,out:1200},9:{in:3200,out:900},10:{in:1500,out:3100},11:{in:6700,out:2500},12:{in:1700,out:1200},13:{in:8400,out:2000},14:{in:3500,out:1600}},
+    recent:[3500,-1600,-2000,8400].map((amount,i)=>({amount,id:714-i,date:'2026-12-'+(14-Math.floor(i/2))}))};
+const usd={available:30000,obligations:34000,required_funding:4000,overdue:500,lateCount:1,openCount:2};
+const data={ar:false,asof:'2026-12-14',today:'2026-12-14',currency:'USD',workspaces:[1],
+    bank:[account,{...account,id:9,currency:'RMB',balance:0,days:{},name:'Shanghai',recent:[],in:0,out:0}],
+    portfolio:{totals:{USD:usd,RMB:{available:3500}},usd:null,customers:[
+        {id:1,name:'Atlas Trading',late:1,balances:{USD:usd},usd:30000,active:true},
+        {id:2,name:'عميل تجريبي للتجارة الدولية',late:0,balances:{RMB:{available:3500}},usd:null},
+        {id:3,name:'<img src=x onerror=alert(1)>',late:0,balances:{},usd:0}
+    ]},links:Object.fromEntries(['bank','entry','office','suppliers','receipts','funds','boards','shipping','bills','customers','review','invoices','statement','balance','lines','line'].map(k=>[k,'/'+k+'.php']))};
+function html(model){
+    return '<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/htdocs/theme/common/fontawesome-5/css/all.min.css"><link rel="stylesheet" href="'+cc+'css/finance_center.css"><style>body{margin:0}</style><main id="cpfc" lang="'+(model.ar?'ar':'en')+'" dir="'+(model.ar?'rtl':'ltr')+'"></main><script id="cpfc-data" type="application/json">'+JSON.stringify(model).replace(/</g,'\\u003c')+'</script><script src="'+cc+'js/finance_center.js"></script>';
+}
+(async()=>{
+    const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
+    try{
+        for(const ar of [true,false])for(const width of [1366,390,320]){
+            const p=await browser.newPage({viewport:{width,height:920}});
+            let model={...data,ar};const errors=[];
+            p.on('pageerror',err=>errors.push(err.message));
+            await p.route('**/*',async r=>{
+                const u=new URL(r.request().url());
+                if(u.origin!=='https://fixture.invalid')return r.abort();
+                if(u.searchParams.get('format')==='snapshot')return r.fulfill({json:model});
+                if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:html(model)});
+                if(!/^\/(custom|htdocs)\//.test(u.pathname))return r.abort();
+                return r.fulfill({path:base+u.pathname});
+            });
+            await p.goto('https://fixture.invalid/');
+            await p.evaluate(()=>document.fonts.ready);
+            const fits=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+            await fits();
+            assert.equal(await p.locator('.fc-day').count(),7);
+            assert.equal(await p.locator('main img').count(),0);
+            if(output&&width!==320)await p.screenshot({path:path.join(output,(ar?'ar':'en')+width+'.png')});
+            await p.locator('[data-do=days]').click();
+            assert.equal(await p.locator('.fc-day').count(),14);
+            await p.selectOption('#fc-account','9');
+            assert.equal(await p.locator('.fc-transaction').count(),0);
+            assert.match(await p.locator('.fc-card.primary').innerText(),/RMB/);
+            await p.locator('#fc-search').fill('Atlas');
+            assert.equal(await p.locator('.fc-person').count(),1);
+            await p.locator('[data-person]').click();
+            assert.match(await p.locator('.fc-detail a[href*="boards"]').getAttribute('href'),/customer=1/);
+            await fits();
+            model={...model,bank:false};
+            await p.locator('.fc-top [data-do=refresh]').click();
+            await p.waitForSelector('.fc-empty [data-do=refresh]');
+            assert.equal(await p.locator('#fc-search').inputValue(),'Atlas');
+            await p.locator('#fc-search').fill('');
+            await p.selectOption('#fc-filter','late');
+            assert.equal(await p.locator('.fc-person').count(),1);
+            await p.selectOption('#fc-currency','RMB');
+            assert.equal(await p.locator('.fc-person').count(),0);
+            if(width<960){
+                await p.locator('#fc-toggle').click();await p.keyboard.press('Escape');
+                assert(await p.locator('#fc-side').isHidden());
+                await p.locator('#fc-toggle').click();
+            }
+            await p.locator('#fc-side a[href="#reports"]').click();
+            await p.waitForSelector('[data-do=print]');
+            assert.equal(await p.locator('.fc-breakdown').count(),2);
+            await fits();
+            model={...model,links:{},bank:null,portfolio:null};
+            await p.goto('https://fixture.invalid/?denied=1');
+            assert.equal(await p.locator('.fc-card,.fc-person,a[href*="bank"]').count(),0);
+            assert.deepEqual(errors,[]);
+            await p.close();
+            console.log('M147 browser',ar?'ar':'en',width,'passed');
+        }
+    } finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});
