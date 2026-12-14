@@ -15,3 +15,11 @@ Use Customer accounts to search or filter by currency, late invoices or funding 
 Customer Center write access remains required for this route. External users are excluded. Bank access requires the bank module and read rights. Native customer scope restricts the rows and the Operations workspace service controls project links. Office, receipts, settlement, shipment and supplier actions open existing workflows that recheck rights. The interface refreshes visible data every 45 seconds with backoff on failed connections. It does not post transactions.
 
 Verification commands include php deploy/tests/test_m147_center.php, php deploy/tests/test_m147_route.php and node deploy/tests/test_m147_ui.cjs with Playwright and CHROME_BIN. Synthetic fixtures cover disabled rights, empty, mixed currencies, future and closed accounts, lookup, report, menu, date and refresh behavior.
+
+## Backup ERP verification on 14 December 2026
+
+The four runtime files match `38c5132da3f2aeb2919b959c6831f8da92bac98f` on `codex/customer-home-statements`. The release started at `bcfb2fcf`. Revision `c9d93299` corrected navigation under the two-row ERP toolbar. Revision `38c5132d` made the drawer scroll on short screens. The server checked all four files, 19 unchanged dependencies, both served assets, 22 financial cases and the route fixtures. HTTPS checks matched both asset hashes. Anonymous page and snapshot requests showed login without portfolio data.
+
+An authenticated staff session exercised all six account choices, refresh, customer details, order balances, Boards, office expenses, suppliers, logistics, invoices and receipts. Overview, customer accounts and reports passed in Arabic and English at 320, 390 and 1366 CSS pixels in desktop Chrome. Limited and external role checks used fixtures. Date navigation, touch, keyboard and print layout were exercised with synthetic data. No business records were posted and no production changes were made.
+
+Code recovery uses verified snapshots in reverse order, from `38c5132d` to `c9d93299` to `bcfb2fcf`. The original snapshot preserves the previous page and the absence of the three new files. Verify the current files against each release before reverting it. Preserve the database and any subsequent edits.

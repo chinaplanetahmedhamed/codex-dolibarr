@@ -93,4 +93,4 @@ Owner Ahmed Hamed. Codex deployed the staff order balance pilot in `custom/china
 
 ## M147 — Financial Center, 2026-12-14
 
-Ahmed Hamed approved the [unified staff financial center](docs/MISSIONS/M147_FINANCE_CENTER.md) and a scoped Backup ERP release after verification. Codex owns delivery. No production deployment.
+Ahmed Hamed approved the [unified staff financial center](docs/MISSIONS/M147_FINANCE_CENTER.md). Codex deployed and verified `38c5132d` on Backup ERP only, with scoped recovery copies and authenticated Arabic and English navigation checks. No production deployment.
