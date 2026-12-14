@@ -132,7 +132,7 @@
 }
 @media(max-width:960px){
     #cpfc{isolation:auto}
-    #cpfc #fc-side{position:fixed;inset-block:0;inset-inline-start:0;z-index:12002;width:min(298px,90vw);min-height:0;max-height:none}
+    #cpfc #fc-side{position:fixed;inset-block:0;inset-inline-start:0;z-index:12002;width:min(298px,90vw);min-height:0;height:100vh;height:100dvh;overscroll-behavior:contain}
     #cpfc.fc-menu-open .fc-shade{display:block;position:fixed;inset:0;background:#0f172a66;z-index:12001;border-radius:0;width:100%;height:100%}
     #cpfc .fc-mobile{display:inline-flex;color:white;margin-inline-start:auto;font-size:13px;padding:4px}
 }

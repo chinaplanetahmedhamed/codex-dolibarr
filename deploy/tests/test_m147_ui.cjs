@@ -21,7 +21,7 @@ function html(model){
     const browser=await chromium.launch({executablePath:process.env.CHROME_BIN});
     try{
         for(const ar of [true,false])for(const width of [1366,390,320]){
-            const p=await browser.newPage({viewport:{width,height:920}});
+            const p=await browser.newPage({viewport:{width,height:920},hasTouch:width<960});
             let model={...data,ar};const errors=[];
             p.on('pageerror',err=>errors.push(err.message));
             await p.route('**/*',async r=>{
@@ -66,11 +66,19 @@ function html(model){
                 document.body.prepend(bar);
             });
             if(width<960){
+                await p.setViewportSize({width,height:568});
                 await p.locator('#fc-toggle').click();await p.keyboard.press('Escape');
                 assert(await p.locator('#fc-side').isHidden());
                 await p.locator('#fc-toggle').click();
+                assert(await p.locator('#fc-side').evaluate(side=>side.getBoundingClientRect().bottom<=innerHeight+1),
+                    'Drawer extends beyond the viewport at '+width);
+                await p.keyboard.press('Shift+Tab');
+                assert(await p.locator('#fc-side a[href="#reports"]').evaluate(a=>
+                    a===document.activeElement && a.getBoundingClientRect().bottom<=innerHeight+1),'Reports must be reachable');
             }
-            await p.locator('#fc-side a[href="#reports"]').click();
+            const reports=p.locator('#fc-side a[href="#reports"]');
+            if(width<960)await reports.tap({timeout:4000});
+            else await reports.click();
             await p.waitForSelector('[data-do=print]');
             assert(await p.evaluate(()=>document.querySelector('#fc-toggle').getBoundingClientRect().top >=
                 document.querySelector('#id-top').getBoundingClientRect().bottom),'ERP menu overlaps finance navigation at '+width);
