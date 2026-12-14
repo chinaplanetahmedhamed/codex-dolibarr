@@ -275,7 +275,12 @@ document.addEventListener('keydown',e=>{
     }
 });
 compact.addEventListener('change',()=>{menu=!compact.matches;showMenu();});
-window.addEventListener('hashchange',()=>{if(compact.matches)menu=false;draw();root.scrollIntoView({block:'start'});});
+window.addEventListener('hashchange',()=>{
+    if(compact.matches)menu=false;
+    draw();
+    // Keep the finance toolbar below Dolibarr's sticky menu, including wrapped rows.
+    window.scrollTo({top:0,behavior:'instant'});
+});
 window.addEventListener('online',()=>refresh(false));
 window.addEventListener('pageshow',e=>{if(e.persisted)refresh(false);});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-refreshed>45000)refresh(false);});

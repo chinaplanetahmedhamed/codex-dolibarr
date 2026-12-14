@@ -58,6 +58,13 @@ function html(model){
             assert.equal(await p.locator('.fc-person').count(),1);
             await p.selectOption('#fc-currency','RMB');
             assert.equal(await p.locator('.fc-person').count(),0);
+            // Dolibarr's sticky menu wraps to two rows on narrow displays.
+            await p.evaluate(()=>{
+                const bar=document.createElement('div');
+                bar.id='id-top';
+                bar.style.cssText='position:sticky;top:0;z-index:100;height:'+(innerWidth<960?105:53)+'px';
+                document.body.prepend(bar);
+            });
             if(width<960){
                 await p.locator('#fc-toggle').click();await p.keyboard.press('Escape');
                 assert(await p.locator('#fc-side').isHidden());
@@ -65,6 +72,8 @@ function html(model){
             }
             await p.locator('#fc-side a[href="#reports"]').click();
             await p.waitForSelector('[data-do=print]');
+            assert(await p.evaluate(()=>document.querySelector('#fc-toggle').getBoundingClientRect().top >=
+                document.querySelector('#id-top').getBoundingClientRect().bottom),'ERP menu overlaps finance navigation at '+width);
             assert.equal(await p.locator('.fc-breakdown').count(),2);
             await fits();
             model={...model,links:{},bank:null,portfolio:null};
