@@ -90,3 +90,5 @@ M144 final r5 —2026-12-08: source5646d90a deployed to canonical backup-ERP and
 ## M148 — Retire two Customer Center pages, 2026-12-15
 
 Ahmed Hamed owns the [local removal](docs/MISSIONS/M148_REMOVE_CENTERS.md). Codex is responsible for implementation and local checks.
+
+M148 verified locally. Both staff screens were removed and Office Expenses was deactivated and archived locally. Backup ERP and production remain unchanged.

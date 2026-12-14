@@ -150,3 +150,5 @@ M144 final r5 —2026-12-08: source5646d90a deployed to canonical backup-ERP and
 ## M148 — Local staff navigation, 2026-12-15
 
 Customer Center retired its staff financial portfolio and project operations pages. Operations retains the Boards customer statement and the internal team overview. [Local evidence and recovery](docs/MISSIONS/M148_REMOVE_CENTERS.md). No release to Backup ERP or production.
+
+M148 follow-up. The Mac custom Office Expenses module is inactive and outside the web root. The native expense report module remains enabled. Recovery details are in the same mission.
