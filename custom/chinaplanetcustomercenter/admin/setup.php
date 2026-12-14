@@ -37,7 +37,7 @@ print '<p>Unified portal, shipment tracking, and internal Kanban module.</p>';
 print '<ul>';
 print '<li><a href="'.dol_buildpath('/chinaplanetcustomercenter/board.php', 1).'">Portal board</a></li>';
 print '<li><a href="'.dol_buildpath('/chinaplanetcustomercenter/index.php', 1).'">Shipment tracker</a></li>';
-print '<li><a href="'.dol_buildpath('/chinaplanetcustomercenter/admin/financial.php', 1).'">Customer finance entry</a></li>';
+print '<li><a href="'.dol_buildpath('/chinaplanetcustomercenter/admin/financial_portfolio.php', 1).'#clients">Customer accounts</a></li>';
 print '</ul>';
 print '</div>';
 

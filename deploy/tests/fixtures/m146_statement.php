@@ -11,6 +11,7 @@ $format = $argv[3] ?? '';
 $db = new M146Db();
 $user = new M146Actor();
 $user->denied = ['chinaplanetoperations.account_edit','chinaplanetoperations.account_post','chinaplanetoperations.account_reallocate'];
+if (in_array($case,['expense','unassigned'],true)) $user->denied = ['chinaplanetoperations.account_post'];
 if ($case === 'denied') $user->denied[] = 'banque.lire';
 if ($case === 'noexport') $user->denied[] = 'chinaplanetoperations.account_export';
 if ($case === 'external') $user->socid = 7;
@@ -26,7 +27,7 @@ if ($case === 'next') {
         INSERT INTO demo_paiement_facture VALUES (22,73,100,'10000','','0');
         INSERT INTO demo_cpo_account_finance_link VALUES(1,7,5,1,'payment:73','payment:73')");
 }
-$_GET = ['customer'=>7, 'project'=>$case==='all'?0:31, 'format'=>$format];
+$_GET = ['customer'=>7, 'project'=>in_array($case,['all','unassigned'],true)?0:31, 'format'=>$format];
 function GETPOST($key,$type){return $_GET[$key] ?? '';}
 function GETPOSTINT($key){return (int) ($_GET[$key] ?? 0);}
 function dol_now(){return 0;}

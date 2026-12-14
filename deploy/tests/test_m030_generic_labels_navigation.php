@@ -71,7 +71,8 @@ $report = m030_source('custom/chinaplanetcustomercenter/operation_report.php');
 m030_assert_contains($report, '/custom/chinaplanetcustomercenter/css/admin_dashboard.css', 'Shared admin design on report details');
 
 $portfolio = m030_source('custom/chinaplanetcustomercenter/admin/financial_portfolio.php');
-m030_assert_contains($portfolio, 'Finance Allocation Center', 'Allocation Center action on Financial Center');
+m030_assert_not_contains($portfolio, 'Finance Allocation Center', 'Retired allocation screen');
+m030_assert_contains($portfolio, "\$links['expense']", 'Board expense shortcut');
 m030_assert_contains($portfolio, 'cpad-primary-action', 'Prominent Financial Center action style');
 
 $sop = m030_source('custom/chinaplanetshippingprices/sop/index.php');

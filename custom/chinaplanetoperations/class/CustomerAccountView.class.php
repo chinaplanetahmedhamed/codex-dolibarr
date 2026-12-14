@@ -6,7 +6,7 @@ class CustomerAccountView
         $cfg=json_encode(['statement'=>$statement,'config'=>$config],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR);
         $ar=($config['lang']??'en')==='ar';
         $base=htmlspecialchars($config['asset_base']??'..',ENT_QUOTES,'UTF-8');
-        return '<link rel="stylesheet" href="'.$base.'/css/customer_account.css?v=m146"><script defer src="'.$base.'/js/customer_account_presentations.js?v=m146"></script><script defer src="'.$base.'/js/customer_account.js?v=m146"></script><main id="cpo-account" lang="'.($ar?'ar':'en').'" dir="'.($ar?'rtl':'ltr').'"><noscript>JavaScript is required for this account statement.</noscript></main><div id="account-message" role="status" aria-live="polite"></div><script type="application/json" id="account-config">'.$cfg.'</script>';
+        return '<link rel="stylesheet" href="'.$base.'/css/customer_account.css?v=m147b"><script defer src="'.$base.'/js/customer_account_presentations.js?v=m146"></script><script defer src="'.$base.'/js/customer_account.js?v=m147b"></script><main id="cpo-account" lang="'.($ar?'ar':'en').'" dir="'.($ar?'rtl':'ltr').'"><noscript>JavaScript is required for this account statement.</noscript></main><div id="account-message" role="status" aria-live="polite"></div><script type="application/json" id="account-config">'.$cfg.'</script>';
     }
     public static function render(array $statement,array $config)
     {

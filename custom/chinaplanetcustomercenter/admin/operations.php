@@ -62,7 +62,7 @@ cpcc_admin_shell_open('operations', 'Operations Center / مركز العمليا
       <span>الشحنات / Logistics</span>
     </a>
 
-    <a class="button" style="background: #1e3a52; color: #ffd467; border: 1px solid #356286; font-weight: 700; border-radius: 9px; padding: 0.55rem 1rem; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;" href="<?php echo dol_buildpath('/chinaplanetcustomercenter/admin/financial.php', 1).(!empty($socid)?'?socid='.$socid:'').(!empty($projectid)?'&projectid='.$projectid:''); ?>">
+    <a class="button" style="background: #1e3a52; color: #ffd467; border: 1px solid #356286; font-weight: 700; border-radius: 9px; padding: 0.55rem 1rem; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;" href="<?php echo dol_buildpath('/chinaplanetcustomercenter/admin/financial_portfolio.php', 1).'#clients'; ?>">
       <span class="fas fa-coins"></span>
       <span>المركز المالي / Financial</span>
     </a>
@@ -81,7 +81,12 @@ cpcc_admin_shell_open('operations', 'Operations Center / مركز العمليا
 <div class="cpcc-quick-actions">
 <a href="<?php echo dol_buildpath('/chinaplanetoperations/operations/edit.php',1).'?service_type=quality_control&fk_soc='.$socid.'&fk_project='.$projectid; ?>" style="background:#087451!important;">+ فحص جودة للمشروع / New QC</a>
 <a href="<?php echo dol_buildpath('/chinaplanetoperations/operations/index.php',1).'?service_type=quality_control&fk_soc='.$socid.'&fk_project='.$projectid; ?>" style="background:#176baf!important;">سجل فحوصات المشروع / Project QC</a>
-<a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/admin/financial.php',1).'?socid='.$socid.'&projectid='.$projectid; ?>">تسجيل تمويل/دفعة / Record payment</a>
+<?php if (isModEnabled('chinaplanetoperations') && !empty($conf->global->CPO_ACCOUNT_STATEMENTS_ENABLED) && (!empty($user->admin) || ($user->hasRight('chinaplanetoperations','account_read') && $user->hasRight('chinaplanetoperations','account_edit')))) { ?>
+<a href="<?= dol_escape_htmltag(dol_buildpath('/chinaplanetoperations/tasks/account.php',1).'?customer='.(int)$socid.'&project='.(int)$projectid.'#expense') ?>">+ إضافة مصروف / Add expense</a>
+<?php } ?>
+<?php if (!empty($user->admin) || $user->hasRight('chinaplanetcustomercenter','financial_write')) { ?>
+<a href="<?= dol_escape_htmltag(dol_buildpath('/chinaplanetcustomercenter/admin/managed_funds.php',1).'?socid='.(int)$socid) ?>">تسجيل تمويل/دفعة / Record payment</a>
+<?php } ?>
 <a target="_blank" rel="noopener" href="<?php echo dol_buildpath('/compta/facture/card.php',1).'?action=create&socid='.$socid.'&projectid='.$projectid; ?>">إنشاء فاتورة في Vision System ↗ / Create invoice</a>
 <a href="<?php echo dol_buildpath('/chinaplanetlogistics/card.php',1).'?action=create&socid='.$socid.'&projectid='.$projectid; ?>">إنشاء شحنة / New shipment</a>
 <a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/project.php',1).'?id='.$projectid.'&socid='.$socid; ?>">معاينة بوابة العميل / Portal preview</a>

@@ -26,14 +26,15 @@ $destinations = array(
     '/chinaplanetcustomercenter/orders.php?status=active',
     '/chinaplanetcustomercenter/projects.php?status=active',
     '/chinaplanetlogistics/list.php?status=critical',
-    '/chinaplanetcustomercenter/admin/financial.php',
+    '/chinaplanetcustomercenter/admin/financial_portfolio.php',
     '/chinaplanetcustomercenter/admin/operations.php',
     '/chinaplanetcustomercenter/admin/export_document.php',
     '/chinaplanetcustomercenter/commercial_documents.php',
     '/chinaplanetshippingprices/index.php',
     '/chinaplanetshippingprices/admin/import.php',
-    '/cpkanban/board.php',
+    '/chinaplanetoperations/tasks/boards.php',
 );
+commandCenterAssert(strpos($dashboard, '/admin/financial.php') === false, 'retired allocation page is absent');
 foreach ($destinations as $destination) {
     commandCenterAssert(strpos($dashboard, $destination) !== false, 'real destination '.$destination.' is linked');
 }

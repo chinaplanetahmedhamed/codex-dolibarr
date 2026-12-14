@@ -17,8 +17,7 @@ $currency=cpcc_financial_currency($conf->currency ?? 'USD');
 $arabic=strpos((string)$langs->defaultlang,'ar')===0;
 $base=DOL_DOCUMENT_ROOT.'/custom/';
 $right=static function (...$keys) use ($user) { return !empty($user->admin) || $user->hasRight(...$keys); };
-$links=['entry'=>'/chinaplanetcustomercenter/admin/financial.php',
-    'balance'=>'/chinaplanetcustomercenter/balance.php','customers'=>'/chinaplanetcustomercenter/board.php'];
+$links=['balance'=>'/chinaplanetcustomercenter/balance.php','customers'=>'/chinaplanetcustomercenter/board.php'];
 if ($right('chinaplanetcustomercenter','financial_read') || $right('chinaplanetcustomercenter','financial_write')) {
     if (cpcc_managed_funds_schema_ready($db)) $links['funds']='/chinaplanetcustomercenter/admin/managed_funds.php';
 }
@@ -69,6 +68,7 @@ if (isModEnabled('chinaplanetoperations')) {
     }
     if (!empty($conf->global->CPO_ACCOUNT_STATEMENTS_ENABLED) && $right('chinaplanetoperations','account_read')) {
         $links['statement']='/chinaplanetoperations/tasks/account.php';
+        if ($right('chinaplanetoperations','account_edit')) $links['expense']=$links['statement'];
         if (!empty($conf->global->CPO_ACCOUNT_FINANCE_LINK_ENABLED)) $links['review']=$links['balance'];
     }
 }
@@ -113,7 +113,7 @@ llxHeader('',$arabic?'المركز المالي':'Financial Center','','',0,0,[]
 <div class="cpad-finance-portfolio-theme">
 <main id="cpfc" lang="<?= $arabic?'ar':'en' ?>" dir="<?= $arabic?'rtl':'ltr' ?>">
     <div class="fc-loading" role="status"><?= $arabic?'جارٍ تحميل المركز المالي…':'Loading Financial Center…' ?></div>
-    <noscript><a class="cpad-primary-action" href="<?= dol_escape_htmltag($links['entry']) ?>"><?= $arabic?'مركز تخصيص الأموال':'Finance Allocation Center' ?></a></noscript>
+    <noscript><a class="cpad-primary-action" href="<?= dol_escape_htmltag($links['boards'] ?? $links['customers']) ?>"><?= $arabic?'العملاء والمشروعات':'Customers & projects' ?></a></noscript>
 </main>
 </div>
 <script type="application/json" id="cpfc-data"><?= $json ?></script>

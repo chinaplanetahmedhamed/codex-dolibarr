@@ -3,7 +3,7 @@
 function message(v){document.getElementById('account-message').textContent=v;}
 const query=new URLSearchParams({customer:c.customer,project:c.project||0,task:c.task||0});const title=c.task?t('Card account','حساب البطاقة'):c.project?t('Project statement','كشف المشروع'):t('Customer consolidated statement','كشف حساب العميل المجمع');
 function details(r){const p=r.payload;return `<div class="account-entry"><header><h3>${h(p.description)}</h3><strong>${p.direction==='received'?'+':'−'}${money(r.scoped_base_minor)} USD</strong></header><p>${h(p.date)} · ${h(p.reference||'—')} ${p.kind==='refund'?' · '+t('Customer refund','رد مبلغ للعميل'):''} ${r.reversal_of?' · '+t('Reversal of','عكس القيد')+' #'+r.reversal_of:''}${r.reversed?' · '+t('Reversed','تم عكسه'):''}</p><details class="account-record-detail" ${c.print?'open':''}><summary>${t('Details','التفاصيل')}</summary><dl><dt>${t('Scoped original','المبلغ المخصص')}</dt><dd>${money(r.scoped_original_minor)} ${h(p.currency)}</dd><dt>${r.partial?t('Visible allocation amount','المبلغ المخصص الظاهر'):t('Source original amount','أصل العملية')}</dt><dd>${h(p.amount)} ${h(p.currency)}</dd><dt>${t('Locked FX','سعر الصرف المثبت')}</dt><dd>1 ${h(p.currency)} = ${h(p.rate)} USD</dd><dt>${t('Rate date / source','تاريخ ومصدر السعر')}</dt><dd>${h(p.rate_date)} · ${h(p.rate_source)}</dd><dt>${t('Rounding adjustment (cents)','فرق التقريب بالسنت')}</dt><dd>${h(r.rounding_minor)}</dd><dt>${t('Statement running balance USD','الرصيد الجاري للكشف بالدولار')}</dt><dd>${money(r.running_minor||0)}</dd>${s.columns.map(col=>`<dt>${h(col.label)}</dt><dd>${h(p.custom?.[col.rowid]||'—')}</dd>`).join('')}</dl></details><details><summary>${t('Allocations','التخصيصات')}</summary>${r.allocations.map(l=>`<p>${l.project?t('Project','مشروع')+' #'+l.project:t('Customer unallocated','غير مخصص للعميل')}${l.task?' / '+t('Card','بطاقة')+' #'+l.task:''}: ${money(l.original_minor)} ${h(p.currency)} / ${money(l.base_minor)} USD</p>`).join('')}</details><div class="account-print-allocations">${r.allocations.map(l=>`<p>${l.project?'Project #'+l.project:'Customer unallocated'}${l.task?' / Card #'+l.task:''}: ${money(l.original_minor)} ${h(p.currency)} / ${money(l.base_minor)} USD</p>`).join('')}</div>${!c.print&&!r.reversal_of&&!r.partial?`<div class="account-actions">${s.permissions.reallocate&&!r.reversed?`<button data-reallocate="${r.id}">${t('Reallocate','إعادة التخصيص')}</button>`:''}${s.permissions.post&&c.finance_link?.url&&!r.reversed?`<button data-review-finance="${r.id}">${c.finance_link.reviewed[r.id]===r.version?t('Finance review','مراجعة المالية'):t('Review for Finance','مراجعة للنشر في المالية')}</button>`:''}${s.permissions.post?`${r.reversed?'':`<button data-correct="${r.id}">${t('Edit / Correct','تعديل / تصحيح')}</button>`}<button data-cancel-entry="${r.id}">${r.reversed?t('Cancel legacy reversal pair','إلغاء القيد وعكسه السابق'):t('Cancel entry','إلغاء القيد')}</button>`:''}</div>`:''}${r.partial?`<small>${t('Partial allocation view. Review the complete customer statement to change this entry.','عرض تخصيص جزئي. افتح كشف العميل الكامل لتعديل القيد.')}</small>`:''}</div>`;}
-root.innerHTML=`<header class="account-top"><a href="boards.php">◉ China Planet · ${t('Boards','البوردز')}</a><span>${t('Internal finance · Manual ledger','مالية داخلية · سجل يدوي')}</span></header><nav class="account-path"><a href="account.php?customer=${c.customer}">${h(s.customer.nom)}</a>${c.project?' / '+t('Project','مشروع')+' #'+c.project:''}${c.task?' / '+t('Card','بطاقة')+' #'+c.task:''}</nav><section class="account-heading"><h1>${title}</h1><p>${h(s.customer.nom)} · ${s.order_balances?t('Confirmed orders and posted cash movements','الطلبيات المؤكدة والحركات النقدية المرحّلة'):t('Posted cash movements only · Base USD','حركات الأموال المرحلة فقط · العملة الأساسية USD')}</p></section><div class="account-note">${t('Customer paid minus paid for customer = cash balance. Drafts do not affect balances.','دفع العميل ناقص المدفوع عنه يساوي الرصيد النقدي. المسودات لا تؤثر في الرصيد.')}</div><section class="account-totals"><div><span>${t('Cash balance','الرصيد النقدي')}</span><strong>${money(s.balance_minor)} USD</strong></div><div><span>${t('Received','المستلم')}</span><strong class="received">${money(s.received_minor)} USD</strong></div><div><span>${t('Paid for customer','المدفوع عن العميل')}</span><strong class="spent">${money(s.spent_minor)} USD</strong></div>${!c.project?`<div><span>${t('Unallocated funds','الأموال غير المخصصة')}</span><strong>${money(s.unallocated_minor)} USD</strong></div>`:''}</section><p class="account-original">${t('Net original-currency movements','صافي الحركات بالعملة الأصلية')}: ${Object.entries(s.original_balances).map(([cur,v])=>money(v)+' '+h(cur)).join(' · ')||'—'}</p><div class="account-actions screen-only">${!c.print&&s.permissions.edit?`<button id="add-record" class="primary">+ ${t('Add draft','إضافة مسودة')}</button><button id="add-column">+ ${t('Text column','عمود نصي')}</button>`:''}${!c.print&&s.permissions.export?`<a class="account-button" href="account.php?${query}&format=xlsx">Excel XLSX</a><a class="account-button" href="account.php?${query}&format=print">${t('Print / Save PDF','طباعة / حفظ PDF')}</a>`:''}${!c.print&&c.finance_link?.url?`<a class="account-button" href="${h(c.finance_link.url)}">${t('Financial Center','المركز المالي')}</a>`:''}${!c.print&&pending?`<button id="retry-save">${t('Retry previous save','إعادة محاولة الحفظ السابق')}</button>`:''}${c.print?`<button onclick="window.print()">${t('Print / Save PDF','طباعة / حفظ PDF')}</button>`:''}</div><div id="account-view-controls" class="screen-only"></div><div id="account-presentation"></div>${!c.print?`<section class="account-drafts screen-only"><h2>${t('Drafts — excluded from balances','المسودات — خارج الرصيد')}</h2>${s.drafts.map(r=>`<article><b>${h(r.payload.description)}</b><span>${h(r.payload.amount)} ${h(r.payload.currency)}</span>${!r.partial&&s.permissions.edit?`<button data-edit="${r.id}">${t('Edit draft','تعديل المسودة')}</button>`:''}${!r.partial&&s.permissions.post?`<button data-post="${r.id}">${t('Post','ترحيل')}</button><button data-cancel-entry="${r.id}">${t('Cancel draft','إلغاء المسودة')}</button>`:''}</article>`).join('')||`<p>${t('No drafts.','لا توجد مسودات.')}</p>`}</section>`:''}<footer class="account-note">${!c.print?`<a href="account.php?${query}&audit=1">${t('Audit history','سجل المراجعة')}</a><br>`:''}${t('Positive = customer funds held; negative = funds to replenish. FX is USD per original unit, half-up per entry to cents. Historical rates stay fixed. Allocation changes move attribution without moving cash.','الموجب أموال متاحة للعميل والسالب أموال تحتاج للتغطية. سعر الصرف دولار لكل وحدة من العملة الأصلية مع التقريب للسنت. السعر التاريخي ثابت وإعادة التخصيص لا تحرك النقد.')}</footer>`;
+root.innerHTML=`<header class="account-top"><a href="boards.php">◉ China Planet · ${t('Boards','البوردز')}</a><span>${t('Internal finance · Manual ledger','مالية داخلية · سجل يدوي')}</span></header><nav class="account-path"><a href="account.php?customer=${c.customer}">${h(s.customer.nom)}</a>${c.project?' / '+t('Project','مشروع')+' #'+c.project:''}${c.task?' / '+t('Card','بطاقة')+' #'+c.task:''}</nav><section class="account-heading"><h1>${title}</h1><p>${h(s.customer.nom)} · ${s.order_balances?t('Confirmed orders and posted cash movements','الطلبيات المؤكدة والحركات النقدية المرحّلة'):t('Posted cash movements only · Base USD','حركات الأموال المرحلة فقط · العملة الأساسية USD')}</p></section><div class="account-note">${t('Customer paid minus paid for customer = cash balance. Drafts do not affect balances.','دفع العميل ناقص المدفوع عنه يساوي الرصيد النقدي. المسودات لا تؤثر في الرصيد.')}</div><section class="account-totals"><div><span>${t('Cash balance','الرصيد النقدي')}</span><strong>${money(s.balance_minor)} USD</strong></div><div><span>${t('Received','المستلم')}</span><strong class="received">${money(s.received_minor)} USD</strong></div><div><span>${t('Paid for customer','المدفوع عن العميل')}</span><strong class="spent">${money(s.spent_minor)} USD</strong></div>${!c.project?`<div><span>${t('Unallocated funds','الأموال غير المخصصة')}</span><strong>${money(s.unallocated_minor)} USD</strong></div>`:''}</section><p class="account-original">${t('Net original-currency movements','صافي الحركات بالعملة الأصلية')}: ${Object.entries(s.original_balances).map(([cur,v])=>money(v)+' '+h(cur)).join(' · ')||'—'}</p><div class="account-actions screen-only">${!c.print&&s.permissions.edit?`<button id="add-record" class="primary">+ ${t('Add draft','إضافة مسودة')}</button><button id="add-column">+ ${t('Text column','عمود نصي')}</button>`:''}${!c.print&&s.permissions.export?`<a class="account-button" href="account.php?${query}&format=xlsx">Excel XLSX</a><a class="account-button" href="account.php?${query}&format=print">${t('Print / Save PDF','طباعة / حفظ PDF')}</a>`:''}${!c.print&&c.finance_link?.url?`<a class="account-button" href="${h(c.finance_link.url)}">${t('Review transactions','مراجعة الحركات')}</a>`:''}${!c.print&&pending?`<button id="retry-save">${t('Retry previous save','إعادة محاولة الحفظ السابق')}</button>`:''}${c.print?`<button onclick="window.print()">${t('Print / Save PDF','طباعة / حفظ PDF')}</button>`:''}</div><div id="account-view-controls" class="screen-only"></div><div id="account-presentation"></div>${!c.print?`<section class="account-drafts screen-only"><h2>${t('Drafts — excluded from balances','المسودات — خارج الرصيد')}</h2>${s.drafts.map(r=>`<article id="draft-${Number(r.id)}"><b>${h(r.payload.description)}</b><span>${h(r.payload.amount)} ${h(r.payload.currency)}</span>${!r.partial&&s.permissions.edit?`<button data-edit="${r.id}">${t('Edit draft','تعديل المسودة')}</button>`:''}${!r.partial&&s.permissions.post?`<button data-post="${r.id}">${t('Post','ترحيل')}</button><button data-cancel-entry="${r.id}">${t('Cancel draft','إلغاء المسودة')}</button>`:''}</article>`).join('')||`<p>${t('No drafts.','لا توجد مسودات.')}</p>`}</section>`:''}<footer class="account-note">${!c.print?`<a href="account.php?${query}&audit=1">${t('Audit history','سجل المراجعة')}</a><br>`:''}${t('Positive = customer funds held; negative = funds to replenish. FX is USD per original unit, half-up per entry to cents. Historical rates stay fixed. Allocation changes move attribution without moving cash.','الموجب أموال متاحة للعميل والسالب أموال تحتاج للتغطية. سعر الصرف دولار لكل وحدة من العملة الأصلية مع التقريب للسنت. السعر التاريخي ثابت وإعادة التخصيص لا تحرك النقد.')}</footer>`;
 
 const views=CPOAccountPresentations;let selected=s.rows[0]?.id||0,mode=views.normalize(c.view);const viewKey=`cpo-account-view:${c.entity}:${c.user}`;
 if(!new URLSearchParams(location.search).has('view'))try{mode=views.normalize(localStorage.getItem(viewKey)||mode);}catch{}
@@ -99,12 +99,76 @@ const dialog=document.createElement('dialog');dialog.id='account-editor';root.ap
 function uuid(){return crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(24)),v=>v.toString(16).padStart(2,'0')).join('');}
 async function send(action,data,request=uuid()){
  if(busy)return;if(pending&&request!==pending.request){message(t('Retry the previous save before starting another command.','أعد محاولة الحفظ السابق قبل تنفيذ أمر جديد.'));return;}busy=true;const command={action,data,request};pending=command;try{sessionStorage.setItem(storageKey,JSON.stringify(command))}catch{}root.querySelectorAll('button').forEach(b=>b.disabled=true);message(t('Saving…','جارٍ الحفظ…'));
- try{const response=await fetch(c.api,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({customer:c.customer,token:c.token,action,payload:JSON.stringify(data),request})});const result=await response.json();if(!response.ok||!result.ok){if(response.status===409||response.status===422||response.status===403){pending=null;sessionStorage.removeItem(storageKey);}throw Error(result.error||'Save failed');}pending=null;sessionStorage.removeItem(storageKey);location.reload();}catch(e){message(e.message+' '+t('If the connection failed, retry the previous save before adding another record.','عند تعذر الاتصال أعد محاولة الحفظ السابق قبل إضافة قيد آخر.'));root.querySelectorAll('button').forEach(b=>b.disabled=false);if(pending&&!document.getElementById('retry-save')){const b=document.createElement('button');b.id='retry-save';b.textContent=t('Retry previous save','إعادة محاولة الحفظ السابق');b.onclick=()=>send(pending.action,pending.data,pending.request);root.prepend(b);}}finally{busy=false;}
+ try{const response=await fetch(c.api,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({customer:c.customer,token:c.token,action,payload:JSON.stringify(data),request})});const result=await response.json();if(!response.ok||!result.ok){if(response.status===409||response.status===422||response.status===403){pending=null;sessionStorage.removeItem(storageKey);}throw Error(result.error||'Save failed');}pending=null;sessionStorage.removeItem(storageKey);
+ if(action==='save'&&!data.id&&data.direction==='spent'&&Number(result.data?.id)>0){
+  history.replaceState(history.state,'',location.pathname+location.search+'#draft-'+Number(result.data.id));
+ }
+ location.reload();}catch(e){message(e.message+' '+t('If the connection failed, retry the previous save before adding another record.','عند تعذر الاتصال أعد محاولة الحفظ السابق قبل إضافة قيد آخر.'));root.querySelectorAll('button').forEach(b=>b.disabled=false);if(pending&&!document.getElementById('retry-save')){const b=document.createElement('button');b.id='retry-save';b.textContent=t('Retry previous save','إعادة محاولة الحفظ السابق');b.onclick=()=>send(pending.action,pending.data,pending.request);root.prepend(b);}}finally{busy=false;}
 }
 function current(id){return [...s.rows,...s.drafts].find(r=>r.id===Number(id));}
 const projectOptions=id=>`<option value="0">${t('Customer unallocated','غير مخصص')}</option>`+c.options.projects.map(p=>`<option value="${p.rowid}" ${Number(id)===Number(p.rowid)?'selected':''}>${h(p.ref+' · '+p.title)}</option>`).join('');
 function taskOptions(project,id){return `<option value="0">${t('Project only','المشروع فقط')}</option>`+c.options.tasks.filter(x=>x.project===Number(project)).map(x=>`<option value="${x.rowid}" ${Number(id)===x.rowid?'selected':''}>${h(x.label)}</option>`).join('');}
 function addLine(line={project:c.project||0,task:c.task||0,amount:''}){const row=document.createElement('div');row.className='allocation-line';row.innerHTML=`<label>${t('Original amount','المبلغ الأصلي')}<input name="line-amount" inputmode="decimal" required value="${h(line.amount??(BigInt(line.original_minor||0)/100n).toString()+'.'+String(BigInt(line.original_minor||0)%100n).padStart(2,'0'))}"></label><label>${t('Project','المشروع')}<select name="line-project">${projectOptions(line.project)}</select></label><label>${t('Card','البطاقة')}<select name="line-task">${taskOptions(line.project,line.task)}</select></label><button type="button" aria-label="${t('Remove allocation','حذف التخصيص')}">×</button>`;row.querySelector('button').onclick=()=>row.remove();row.querySelector('[name=line-project]').onchange=e=>row.querySelector('[name=line-task]').innerHTML=taskOptions(e.target.value,0);dialog.querySelector('#account-lines').append(row);}
+function quickExpense(){
+ if(c.print||!s.permissions.edit||busy||dialog.open)return;
+ if(pending){message(t('Retry the previous save first.','أعد محاولة الحفظ السابق أولاً.'));return;}
+ const project=Number(c.project)||0,task=Number(c.task)||0;
+ dialog.setAttribute('aria-labelledby','expense-title');
+ dialog.addEventListener('close',()=>dialog.removeAttribute('aria-labelledby'),{once:true});
+ dialog.innerHTML=`<form id="board-expense">
+  <header><h2 id="expense-title">${t('Add expense','إضافة مصروف')}</h2>
+   <button type="button" data-close aria-label="${t('Close','إغلاق')}">×</button></header>
+  <strong><bdi>${h(s.customer.nom)}</bdi></strong>
+  <div class="account-fields">
+   <label>${t('Amount','المبلغ')}<input name="amount" dir="ltr" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" required autofocus></label>
+   <label>${t('Currency','العملة')}<select name="currency">${s.currencies.map(code=>`<option ${code==='USD'?'selected':''}>${h(code)}</option>`).join('')}</select></label>
+   <label class="wide">${t('Expense description','بيان المصروف')}<input name="description" maxlength="255" required></label>
+   <label>${t('Date','التاريخ')}<input name="date" type="date" value="${h(c.today)}" required></label>
+   <label>${t('Project','المشروع')}<select name="project" ${project?'disabled':''}>${projectOptions(project)}</select></label>
+   <label class="wide" data-card>${t('Card','البطاقة')}<select name="task" ${task?'disabled':''}></select></label>
+   <label data-fx hidden><span></span><input name="rate" dir="ltr" inputmode="decimal" required></label>
+   <label data-fx hidden>${t('Rate date','تاريخ سعر الصرف')}<input name="rate_date" type="date" required value="${h(c.today)}"></label>
+   <label class="wide" data-fx hidden>${t('Rate source','مصدر سعر الصرف')}<input name="rate_source" maxlength="120" required></label>
+   <label class="wide">${t('Reference or shipment number (optional)','المرجع أو رقم الشحنة (اختياري)')}<input name="reference" maxlength="120"></label>
+  </div>
+  <p>${t('The balance changes only after posting. No bank transfer.','يتغيّر الرصيد بعد الترحيل فقط. لا يتم تحويل أي أموال.')}</p>
+  <div role="status" aria-live="polite"></div>
+  <div class="account-actions"><button type="button" data-close>${t('Cancel','إلغاء')}</button>
+   <button type="submit" class="primary">${t('Save draft','حفظ المسودة')}</button></div>
+ </form>`;
+ const f=dialog.querySelector('form'),fields=f.elements;
+ for(const b of f.querySelectorAll('[data-close]'))b.onclick=()=>dialog.close();
+ function cards(){
+  fields.task.innerHTML=taskOptions(fields.project.value,task);
+  f.querySelector('[data-card]').hidden=fields.task.options.length<2;
+ }
+ function rates(){
+  const code=fields.currency.value,usd=code==='USD';
+  for(const label of f.querySelectorAll('[data-fx]')){
+   label.hidden=usd;label.querySelector('input').disabled=usd;
+  }
+  f.querySelector('[data-fx] span').textContent=t('USD per 1 ','دولار لكل 1 ')+code;
+  fields.rate.value='';fields.rate_source.value='';
+ }
+ fields.project.onchange=cards;fields.currency.onchange=rates;
+ fields.date.onchange=()=>{if(fields.currency.value==='USD')fields.rate_date.value=fields.date.value;};
+ cards();rates();
+ if(Number(fields.project.value)!==project||Number(fields.task.value)!==task){
+  message(t('This project or card is unavailable. Reload the board.','المشروع أو البطاقة غير متاح. أعد تحميل اللوحة.'));return;
+ }
+ f.onsubmit=async event=>{
+  event.preventDefault();
+  const amount=fields.amount.value,currency=fields.currency.value,usd=currency==='USD',date=fields.date.value;
+  const status=f.querySelector('[role=status]');
+  status.textContent=t('Saving…','جارٍ الحفظ…');
+  await send('save',{id:0,version:0,direction:'spent',amount,currency,date,description:fields.description.value,
+   rate:usd?'1':fields.rate.value,rate_date:usd?date:fields.rate_date.value,rate_source:usd?'USD':fields.rate_source.value,
+   reference:fields.reference.value,custom:{},allocations:[{project:Number(fields.project.value),task:Number(fields.task.value),amount}]});
+  if(pending)dialog.close();
+  else status.textContent=document.getElementById('account-message').textContent;
+ };
+ dialog.showModal();
+}
 function edit(id=0,mode='save'){
  if(pending){message(t('Retry the previous save first.','أعد محاولة الحفظ السابق أولاً.'));return;}
  const r=current(id),p=r?.payload||{date:new Date().toISOString().slice(0,10),direction:'received',description:'',amount:'',currency:'USD',rate:'1',rate_date:new Date().toISOString().slice(0,10),rate_source:'Manual',reference:'',custom:{}};
@@ -185,6 +249,22 @@ function installAccountShell(){
  for(const area of [summary]){const walker=document.createTreeWalker(area,NodeFilter.SHOW_TEXT),nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);for(const text of nodes){const parts=String(text.textContent).split(/([−+-]?\d[\d,]*(?:\.\d+)?(?:\s+[A-Z]{3})?|[A-Z]{3})/g);if(parts.length<2)continue;const fragment=document.createDocumentFragment();parts.forEach((part,i)=>{if(i%2){const bidi=make('bdi','',part);bidi.dir='ltr';fragment.append(bidi);}else fragment.append(document.createTextNode(part));});text.replaceWith(fragment);}}
  const help=make('details','account-reading-help');help.append(make('summary','',t('How to read this statement','كيفية قراءة كشف الحساب')));const note=root.querySelector('div.account-note');if(note)help.append(note);if(footer)help.append(footer);
  workspace.append(bar,heading);
+ const shortcuts=make('div','account-actions screen-only board-shortcuts');
+ if(s.permissions.edit){
+  const add=control(t('+ Add expense','+ إضافة مصروف'),quickExpense,'primary');add.id='add-expense';shortcuts.append(add);
+ }
+ const links=c.customer_tools||{};
+ if(links.statement)shortcuts.append(route(t('Full customer statement','كشف حساب العميل الكامل'),links.statement));
+ if(links.funds)shortcuts.append(route(t('Receive & allocate','استلام وتخصيص الأموال'),links.funds));
+ if(links.fx){
+  const more=make('details','board-finance-tools');
+  more.append(make('summary','',t('More finance tools','أدوات مالية أخرى')));
+  for(const [tool,en,arabic] of [['fx','Currency conversion','تحويل عملة'],['commitment','New commitment','إضافة التزام'],['settlement','Settle a commitment','تسوية التزام'],['opening','Opening balance or adjustment','رصيد افتتاحي أو تسوية']]){
+   more.append(route(t(en,arabic),links[tool]));
+  }
+  navigation.append(more);
+ }
+ if(shortcuts.childElementCount)workspace.append(shortcuts);
  const orderPanel=root.querySelector('.order-balances');
  if(orderPanel)workspace.append(orderPanel,root.querySelector('.account-cash-title'));
  workspace.append(summary,root.querySelector('#account-view-controls'),root.querySelector('#account-presentation'));const drafts=root.querySelector('.account-drafts');if(drafts)workspace.append(drafts);workspace.append(help);
@@ -199,4 +279,16 @@ function installAccountShell(){
  fit();window.addEventListener('resize',fit);if(window.ResizeObserver&&document.getElementById('id-top'))new ResizeObserver(fit).observe(document.getElementById('id-top'));
 }
 installAccountShell();
+if(!c.print && /^#draft-[0-9]+$/.test(location.hash)){
+ const draft=document.getElementById(location.hash.slice(1));
+ history.replaceState(history.state,'',location.pathname+location.search);
+ if(draft){
+  draft.tabIndex=-1;draft.focus();draft.scrollIntoView({block:'center'});
+  message(t('Draft saved. Balance unchanged.','تم حفظ المسودة. الرصيد لم يتغيّر.'));
+ }
+}
+if(!c.print && location.hash==='#expense'){
+ history.replaceState(history.state,'',location.pathname+location.search);
+ quickExpense();
+}
 })();

@@ -15,7 +15,7 @@ let menu=!compact.matches, query='', filter='', currency='', account='', expande
 const labels={
     overview:['th-large',t('Overview','نظرة عامة')],bank:['university',t('Bank & cash accounts','البنوك والخزائن')],
     funds:['hand-holding-usd',t('Receive & allocate','استلام وتخصيص الأموال')],receipts:['receipt',t('Customer payments','سندات القبض')],
-    entry:['exchange-alt',t('Expenses & adjustments','المصروفات والتسويات')],office:['building',t('Office expenses','مصروفات المكتب')],
+    expense:['plus',t('Add expense','إضافة مصروف')],office:['building',t('Office expenses','مصروفات المكتب')],
     clients:['users',t('Customer accounts','خزائن العملاء')],suppliers:['industry',t('Supplier workspaces','مساحات الموردين')],
     bills:['file-invoice-dollar',t('Supplier invoices','فواتير الموردين')],boards:['columns',t('Projects & Boards','المشاريع واللوحات')],
     shipping:['ship',t('Shipments','الشحنات')],invoices:['file-invoice',t('Customer invoices','فواتير العملاء')],
@@ -32,7 +32,8 @@ function url(key,params={}) {
     if(key==='review')u.searchParams.set('view','board_cash');
     if(ar)u.searchParams.set('lang','ar_SA');
     for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
-    return esc(u.pathname+u.search);
+    if(key==='expense')u.hash='expense';
+    return esc(u.pathname+u.search+u.hash);
 }
 function link(key,params={},cls='',text='',glyph=null) {
     const dest=url(key,params);
@@ -50,7 +51,7 @@ function navigation(){
         return rows?'<h3>'+label+'</h3>'+rows:'';
     };
     return '<div class="fc-brand">'+icon('wallet')+'<strong>China Planet</strong>'+btn('menu',t('Close','إغلاق'),'times','fc-mobile')+'</div>'+
-        group(t('Finance','المالية'),['overview','bank','funds','receipts','entry','office'])+
+        group(t('Finance','المالية'),['overview','bank','funds','receipts','office'])+
         group(t('Accounts','الحسابات'),['clients','invoices','suppliers','bills'])+
         group(t('Operations','العمليات'),['boards','shipping','customers','reports']);
 }
@@ -191,7 +192,7 @@ function accountDocuments(c){
 }
 function customerActions(c,current=false){
     const id={socid:c.id};
-    return '<div class="fc-actions">'+(!current&&data.links.account?openAccount(c):'')+link('balance',id)+link('statement',{customer:c.id})+(c.active?link('entry',id)+link('funds',id):'')+
+    return '<div class="fc-actions">'+(!current&&data.links.account?openAccount(c):'')+link('balance',id)+link('statement',{customer:c.id})+(c.active?link('expense',{customer:c.id})+link('funds',id):'')+
         (data.workspaces.includes(c.id)?link('boards',{customer:c.id}):'')+link('review',id)+link('shipping',id)+link('invoices',id)+'</div>';
 }
 const fields=[
@@ -234,7 +235,7 @@ function customerPanel(){
     const currencies=Object.keys(p.totals);
     if(!currencies.includes(currency))currency='';
     return '<section class="fc-panel fc-client-panel"><header><h2>'+labels.clients[1]+' <small id="fc-count" aria-live="polite"></small></h2>'+
-        (section()==='overview'?'<a href="#clients">'+t('See all','عرض الكل')+' '+icon(ar?'arrow-left':'arrow-right')+'</a>':link('entry'))+'</header>'+
+        (section()==='overview'?'<a href="#clients">'+t('See all','عرض الكل')+' '+icon(ar?'arrow-left':'arrow-right')+'</a>':'')+'</header>'+
         '<div class="fc-search"><label>'+icon('search')+'<input type="search" id="fc-search" placeholder="'+t('Search by customer name or number','ابحث باسم العميل أو رقمه')+'" aria-label="'+t('Customer search','بحث العملاء')+'" value="'+esc(query)+'"></label>'+
         '<select aria-label="'+t('Currency','العملة')+'" id="fc-currency">'+opt('',t('All currencies','كل العملات'),!currency)+currencies.map(c=>opt(c,c,c===currency)).join('')+'</select>'+
         '<select aria-label="'+t('Status','الحالة')+'" id="fc-filter">'+opt('',t('All accounts','كل الحسابات'),!filter)+opt('late',t('Overdue invoices','فواتير متأخرة'),filter==='late')+opt('gap',t('Funding gap','فرق تغطية'),filter==='gap')+'</select></div>'+
@@ -282,7 +283,7 @@ function draw(){
         '<div class="fc-main">'+(inAccount()?customerAccount():'<div class="fc-toolbar"><label>'+t('As of','حتى تاريخ')+'<input id="fc-date" type="date" value="'+data.asof+'" max="'+data.today+'"></label>'+
         '<div class="fc-actions">'+(view==='overview'?
         link(data.links.funds?'funds':'receipts',{},'fc-positive',data.links.funds?t('Customer receipt','استلام دفعة'):labels.receipts[1],'arrow-down')+
-        link('office',{},'fc-negative',t('Office expense','مصروف مكتب'),'plus')+link('entry',{},'fc-neutral',t('Customer entry','حركة عميل'),'exchange-alt'):'<a href="#overview">'+icon('th-large')+labels.overview[1]+'</a>')+
+        link('office',{},'fc-negative',t('Office expense','مصروف مكتب'),'plus'):'<a href="#overview">'+icon('th-large')+labels.overview[1]+'</a>')+
         '</div></div>'+(view==='reports'?reports():(view==='overview'?treasury():'')+customerPanel()))+'</div></div>';
     showMenu();
     if(actionsOpen&&root.querySelector('#fc-shortcuts'))root.querySelector('#fc-shortcuts').open=true;

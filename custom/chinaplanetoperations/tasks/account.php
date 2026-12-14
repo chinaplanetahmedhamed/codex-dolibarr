@@ -31,6 +31,25 @@ try {
     }
     $config=['token'=>newToken(),'customer'=>$customer,'project'=>$project,'task'=>$task,'user'=>(int)$user->id,'entity'=>(int)$conf->entity,'lang'=>strpos($langs->defaultlang,'ar')===0?'ar':'en','print'=>$format==='print','api'=>'account_api.php','options'=>$options];
     $config['finance_link']=$financeLink;
+    $config['today']=dol_print_date(dol_now(),'%Y-%m-%d');
+    if ($format==='' && isModEnabled('chinaplanetcustomercenter')) {
+        $can=static function (...$keys) use ($user) {return !empty($user->admin) || $user->hasRight(...$keys);};
+        $adminPath='/chinaplanetcustomercenter/admin/';
+        $tools=[];
+        $langQuery=$config['lang']==='ar'?'&lang=ar_SA':'';
+        if ($can('chinaplanetcustomercenter','financial_write') || $can('chinaplanetcustomercenter','financial_read')) {
+            $tools['funds']=dol_buildpath($adminPath.'managed_funds.php',1).'?socid='.$customer.$langQuery;
+        }
+        if ($can('chinaplanetcustomercenter','write')) {
+            if (isModEnabled('invoice') && $can('chinaplanetcustomercenter','read') && $can('facture','lire') && $can('societe','lire')) {
+                $tools['statement']=dol_buildpath($adminPath.'financial_portfolio.php',1).'?view=account&socid='.$customer.$langQuery;
+            }
+            foreach (['fx','commitment','settlement','opening'] as $tool) {
+                $tools[$tool]=dol_buildpath($adminPath.'financial.php',1).'?tool='.$tool.'&socid='.$customer.'&projectid='.$project.$langQuery;
+            }
+        }
+        $config['customer_tools']=$tools;
+    }
     if (isset($statement['order_balances'])) {
         $langs->load('order_balances@chinaplanetoperations');
         foreach (['Title','Rule','Order','Total','Paid','Remaining','Credit','Payments','Review','Invoice','Payment','Allocation','Amount','Unavailable','Empty','Cash','Shortfall','Note'] as $key) {

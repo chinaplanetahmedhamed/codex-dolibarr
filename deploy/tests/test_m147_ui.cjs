@@ -13,7 +13,7 @@ const data={ar:false,asof:'2026-12-14',today:'2026-12-14',currency:'USD',workspa
         {id:1,name:'Atlas Trading',late:1,balances:{USD:usd},usd:30000,active:true},
         {id:2,name:'عميل تجريبي للتجارة الدولية',late:0,balances:{RMB:{available:3500}},usd:null},
         {id:3,name:'<img src=x onerror=alert(1)>',late:0,balances:{},usd:0}
-    ]},links:Object.fromEntries(['bank','entry','office','suppliers','receipts','funds','boards','shipping','bills','customers','review','invoices','statement','balance','lines','line'].map(k=>[k,'/'+k+'.php']))};
+    ]},links:Object.fromEntries(['bank','expense','office','suppliers','receipts','funds','boards','shipping','bills','customers','review','invoices','statement','balance','lines','line'].map(k=>[k,'/'+k+'.php']))};
 function html(model){
     return '<!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/htdocs/theme/common/fontawesome-5/css/all.min.css"><link rel="stylesheet" href="'+cc+'css/finance_center.css"><style>body{margin:0}</style><main id="cpfc" lang="'+(model.ar?'ar':'en')+'" dir="'+(model.ar?'rtl':'ltr')+'"></main><script id="cpfc-data" type="application/json">'+JSON.stringify(model).replace(/</g,'\\u003c')+'</script><script src="'+cc+'js/finance_center.js"></script>';
 }
@@ -56,6 +56,10 @@ function html(model){
             await p.locator('[data-person]').click();
             assert.equal(await statement.getAttribute('href'),await p.locator('.fc-detail a[href*="view=account"]').getAttribute('href'));
             assert.match(await p.locator('.fc-detail a[href*="balance.php"]').getAttribute('href'),/socid=1/);
+            const expense=new URL(await p.locator('.fc-detail a[href*="#expense"]').getAttribute('href'),p.url());
+            assert.equal(expense.searchParams.get('customer'),'1');
+            assert.equal(expense.hash,'#expense');
+            assert.equal(await p.locator('a[href*="financial.php"],a[href*="entry.php"]').count(),0);
             assert.match(await p.locator('.fc-detail a[href*="statement.php"]').getAttribute('href'),/customer=1/);
             assert.match(await p.locator('.fc-detail a[href*="boards"]').getAttribute('href'),/customer=1/);
             await fits();
