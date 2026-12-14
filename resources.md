@@ -155,6 +155,6 @@ M144 final r5 —2026-12-08: source5646d90a deployed to canonical backup-ERP and
 
 [Financial Center](docs/MISSIONS/M147_FINANCE_CENTER.md) at `custom/chinaplanetcustomercenter/admin/financial_portfolio.php` brings treasury, customer statements, project boards, suppliers and office expenses into the existing staff route. It reuses the applicable native record, service and authorization at each destination.
 
-Backup ERP runs the four files from `d727d36f`. Statement opens the invoice-inclusive account summary. Orders & payments remains a separate action. Staff navigation, invoice reconciliation, refresh and both language layouts were verified there on 14 December 2026. Production remains unchanged.
+Backup ERP runs the four files from `21f7326f`. Statement opens the current unified staff view of invoices, confirmed orders, payment allocations and posted Boards movements. Only the invoice amounts feed the invoice totals. Account actions retains separate access to the funds and Boards ledgers. Staff navigation, invoice reconciliation, refresh and both language layouts were verified there on 14 December 2026. Production remains unchanged.
 
 The shared invoice reference and View details links open `custom/chinaplanetcustomercenter/invoice.php` at `bb375a8b` on Backup ERP. A missing optional public payment note no longer prevents viewing the invoice. Missing invoice lines and an unlinked customer order remain visible as separate data conditions.
