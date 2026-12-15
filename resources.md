@@ -154,3 +154,5 @@ Customer Center retired its staff financial portfolio and project operations pag
 M148 follow-up. The Mac custom Office Expenses module is inactive and outside the web root. The native expense report module remains enabled. Recovery details are in the same mission.
 
 M148 staff navigation on 2026-12-16. Operations owns the [shared navigation](custom/chinaplanetoperations/lib/workspace_navigation.lib.php) used on Boards, account statements and related staff pages. Customer Center retains its external home and record services. See the [mission](docs/MISSIONS/M148_REMOVE_CENTERS.md) for Mac-only checks and recovery.
+
+M149 on 2026-12-16. [Boards staff views](docs/MISSIONS/M149_BOARDS_BUSINESS.md) in Operations read customer accounts, invoice settlements, sales orders, treasury, expense reports, staff and payroll from their original owners. Salary preparation opens native review. No second ledger or payroll database.

@@ -5,6 +5,17 @@ require_once __DIR__.'/../class/InternalTaskBoardsService.class.php';
 require_once DOL_DOCUMENT_ROOT.'/custom/chinaplanetcustomercenter/lib/admin_shell.lib.php';
 cpo_task_require($db,$user);try{$svc=new InternalTaskBoardsService($db,$user);}catch(Throwable $e){accessforbidden();}
 $langs->load('chinaplanetoperations@chinaplanetoperations');$ar=strpos($langs->defaultlang,'ar')===0;
+require_once __DIR__.'/../class/BoardFinance.class.php';
+$financeView=GETPOST('view','aZ09');
+$financePages=BoardFinance::pages($user,$conf,$ar);
+if (isset($financePages[$financeView])) {
+    require __DIR__.'/../lib/board_finance_view.lib.php';
+    return;
+}
+if (in_array($financeView,['overview','wallets','treasury','receipts','payouts','billing','expenses','categories','results','employees','payroll','company','users','backup'],true)) {
+    accessforbidden();
+    exit;
+}
 $conf->dol_hide_leftmenu=1; // Request-local presentation; no preference or permission changes.
 llxHeader('',$ar?'لوحات العمل':'Boards','','',0,0,[],[cpo_asset('/custom/chinaplanetoperations/css/boards.css')],'','cpo-board-canvas');
 $accountStatements=!empty($conf->global->CPO_ACCOUNT_STATEMENTS_ENABLED)&&empty($user->socid)&&empty($user->fk_soc)&&(!empty($user->admin)||$user->hasRight('chinaplanetoperations','account_read'));

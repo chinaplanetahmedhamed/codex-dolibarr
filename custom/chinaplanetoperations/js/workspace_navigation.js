@@ -11,7 +11,10 @@
  const labels = {
   work: t('Workspace','مساحة العمل'),
   shipping: t('Shipping & logistics','الشحن واللوجستيات'),
-  tools: t('Resources','أدوات العمل')
+  tools: t('Resources','أدوات العمل'),
+  finance: t('Finance & accounts','المالية والحسابات'),
+  people: t('People & payroll','الموظفون والرواتب'),
+  company: t('Company','إدارة الشركة')
  };
  const node = (tag, cls, text) => {
   const n=document.createElement(tag);
@@ -120,14 +123,23 @@
    for (const model of links.filter(l=>l.section==='work')) work.append(item(model));
    heading.after(work);
   }
-  for (const section of ['shipping','tools']) {
+  let afterWork=work;
+  for (const section of ['finance','shipping','people','company','tools']) {
    const groupLinks=links.filter(l=>l.section===section);
    if (!groupLinks.length) continue;
    const nav=group(section);
    nav.append(...groupLinks.map(item));
-   // Shipping stays easy to reach even on pages with many local actions.
-   if (section==='shipping') work.after(nav);
-   else panel.insertBefore(nav,anchor);
+   if(section==='tools') {panel.insertBefore(nav,anchor);continue;}
+   const fold=node('details','cp-nav-fold');
+   const summary=node('summary','');
+   const glyph={finance:'wallet',shipping:'ship',people:'user-tie',company:'building'}[section];
+   summary.append(icon(glyph),document.createTextNode(labels[section]),icon(rtl?'chevron-left':'chevron-right'));
+   nav.querySelector('h2').remove();
+   fold.append(summary,nav);
+   const current=groupLinks.some(l=>l.key===page);
+   fold.open=current || (section==='finance' && page==='boards' && !new URL(location.href).searchParams.has('customer'));
+   afterWork.after(fold);
+   afterWork=fold;
   }
   body.classList.add('cp-nav-ready');
   body.classList.toggle('cp-nav-rtl',rtl);

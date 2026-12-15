@@ -6,7 +6,9 @@ class CustomerAccountView
         $cfg=json_encode(['statement'=>$statement,'config'=>$config],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR);
         $ar=($config['lang']??'en')==='ar';
         $base=htmlspecialchars($config['asset_base']??'..',ENT_QUOTES,'UTF-8');
-        return '<link rel="stylesheet" href="'.$base.'/css/customer_account.css?v=m125-20261107"><script defer src="'.$base.'/js/customer_account_presentations.js?v=m125-20261107"></script><script defer src="'.$base.'/js/customer_account.js?v=m148-nav"></script><main id="cpo-account" lang="'.($ar?'ar':'en').'" dir="'.($ar?'rtl':'ltr').'"><noscript>JavaScript is required for this account statement.</noscript></main><div id="account-message" role="status" aria-live="polite"></div><script type="application/json" id="account-config">'.$cfg.'</script>';
+        $voucher=empty($config['print']) && !empty($statement['permissions']['export'])
+            ? '<link rel="stylesheet" href="'.$base.'/css/board_voucher.css?v=m149d"><script defer src="'.$base.'/js/board_voucher.js?v=m149d"></script>' : '';
+        return $voucher.'<link rel="stylesheet" href="'.$base.'/css/customer_account.css?v=m149d"><script defer src="'.$base.'/js/customer_account_presentations.js?v=m149d"></script><script defer src="'.$base.'/js/customer_account.js?v=m149d"></script><main id="cpo-account" lang="'.($ar?'ar':'en').'" dir="'.($ar?'rtl':'ltr').'"><noscript>JavaScript is required for this account statement.</noscript></main><div id="account-message" role="status" aria-live="polite"></div><script type="application/json" id="account-config">'.$cfg.'</script>';
     }
     public static function render(array $statement,array $config)
     {

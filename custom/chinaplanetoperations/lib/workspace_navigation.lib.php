@@ -64,6 +64,10 @@ function cpo_workspace_navigation($db, $user, $conf, $ar)
     if ($canReadRecords && !empty($user->admin)) {
         $add('tools','dashboard','chart-pie','Dashboard','لوحة المعلومات',$records.'admin_dashboard.php');
     }
+    require_once __DIR__.'/../class/BoardFinance.class.php';
+    foreach (BoardFinance::pages($user,$conf,$ar) as $view=>[$section,$icon,$label]) {
+        $add($section,$view,$icon,$label,$label,$boards.'?view='.$view);
+    }
     return ['links'=>$links,'rtl'=>(bool)$ar,'user'=>(int)$user->id,'entity'=>(int)$conf->entity];
 }
 

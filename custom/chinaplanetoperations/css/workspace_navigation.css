@@ -107,3 +107,21 @@
  @media(prefers-reduced-motion:reduce){.cp-nav-link{transition:none!important}}
 }
 @media print{.cp-nav-staff,.cp-nav-bar,.cp-nav-shade{display:none!important}}
+
+/* Boards, account and shipping share the same expandable destinations. */
+@media screen {
+ body.cp-nav-ready .cp-nav-fold{display:block;flex:none;border:none;border-radius:12px;background:transparent;color:#e2e8f0;padding:0;margin:0}
+ body.cp-nav-ready .cp-nav-fold summary{
+  display:flex;align-items:center;gap:11px;min-height:46px;padding:0 12px;list-style:none;
+  font:700 14px/1.55 var(--cp-nav-font);text-align:start;color:inherit;cursor:pointer;border-radius:10px
+ }
+ .cp-nav-fold summary::-webkit-details-marker{display:none}
+ body.cp-nav-ready .cp-nav-fold summary:is(:hover,:focus-visible){background:var(--cp-nav-hover);color:white}
+ .cp-nav-fold summary:focus-visible{outline:2px solid #a5b4fc;outline-offset:-2px}
+ .cp-nav-fold summary .cp-nav-icon:last-child{margin-inline-start:auto;font-size:11px}
+ .cp-nav-fold[open] summary .cp-nav-icon:last-child{transform:rotate(90deg)}
+ .cp-nav-rtl .cp-nav-fold[open] summary .cp-nav-icon:last-child{transform:rotate(-90deg)}
+ body.cp-nav-ready .cp-nav-fold[open]{background:#02061740;padding-bottom:6px}
+ body.cp-nav-ready .cp-nav-fold .cp-nav-group{margin:2px 6px;padding:0;border:0}
+ body.cp-nav-ready .cp-nav-fold:not([open]) .cp-nav-group{display:none}
+}

@@ -94,3 +94,7 @@ Ahmed Hamed owns the [local removal](docs/MISSIONS/M148_REMOVE_CENTERS.md). Code
 M148 verified locally. Both staff screens were removed and Office Expenses was deactivated and archived locally. Backup ERP and production remain unchanged.
 
 M148 follow-up on 2026-12-16. Boards is the single staff customer entry on the Mac. The shared staff sidebar, shipping links and invoice detail read were checked locally. The external browser home remains in Customer Center.
+
+## M149 — Moaz workflows in Boards, 2026-12-16
+
+Ahmed Hamed owns the [local integration](docs/MISSIONS/M149_BOARDS_BUSINESS.md). Codex implemented the staff navigation and native finance, expense and payroll workflows on the isolated Mac. Local checks completed with limits recorded in the mission. No remote deployment.
