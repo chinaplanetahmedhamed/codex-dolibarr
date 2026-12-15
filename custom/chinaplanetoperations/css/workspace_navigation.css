@@ -58,13 +58,13 @@
  .cp-nav-ready :is(.cp-nav-panel,.cp-nav-bar) :is(a,button):focus-visible,.cp-nav-toggle:focus-visible {outline:3px solid #a5b4fc;outline-offset:1px}
  .cp-nav-ready :is(.cb-sidebar-related,.cb-sidebar-settings,.account-sidebar-group){border-top-color:var(--cp-nav-line)}
  body.cp-nav-ready .cb-sidebar-host > :not(#cb-sidebar){display:none!important}
- body.cp-nav-ready :is(#cp-boards,#cpo-account,.cp-nav-bar) button.cp-nav-toggle,
+ body.cp-nav-ready :is(#cp-boards,#cpo-account,#cp-books,.cp-nav-bar) button.cp-nav-toggle,
  body.cp-nav-ready .cp-nav-heading :is(.cb-sidebar-close,.account-sidebar-close,.cp-nav-close){
   display:inline-grid!important;place-items:center;flex:0 0 44px;min-width:44px;width:44px;height:44px;padding:0;
   cursor:pointer;border:0;background:transparent;border-radius:10px;color:inherit;box-shadow:none;
  }
  body.cp-nav-ready .cp-nav-toggle .cp-nav-icon,body.cp-nav-ready .cp-nav-heading button .cp-nav-icon{font-size:17px;color:inherit}
- body.cp-nav-ready :is(#cp-boards,#cpo-account,.cp-nav-bar) .cp-nav-toggle:hover{background:#818cf826}
+ body.cp-nav-ready :is(#cp-boards,#cpo-account,#cp-books,.cp-nav-bar) .cp-nav-toggle:hover{background:#818cf826}
  body.cp-nav-ready #cp-boards:has(#cb-customer-search)>.cb-top {display:flex;align-items:center;min-height:52px;padding:4px 16px}
  body.cp-nav-ready #cp-boards:has(#cb-customer-search)>.cb-top>.cb-sidebar-toggle{margin:0;align-self:center}
  body.cp-nav-ready #cp-boards:has(#cb-customer-search)>.cb-top::after {content:"Boards";font-weight:700;font-size:15px}
@@ -77,7 +77,12 @@
  .cp-nav-rtl .cp-nav-staff{left:auto;right:0}
  .cp-nav-shade{display:none}
  body.cp-staff-layout [data-cpad-mobile-nav],body.cp-staff-layout #id-left,body.cp-staff-layout .cpad-shell>.cpad-head.compact{display:none!important}
- body.cp-staff-layout #id-right{width:auto!important;min-width:0;float:none!important}
+ body.cp-staff-layout :is(#id-right,.cp-staff-content){width:auto!important;min-width:0;float:none!important}
+ body.cp-staff-layout .fiche.cp-staff-content{
+  --cp-gutter:clamp(12px,1.5vw,28px);
+  box-sizing:border-box;margin-left:var(--cp-gutter)!important;margin-right:var(--cp-gutter)!important
+ }
+ body.cp-board-books .fiche.cp-staff-content{--cp-gutter:0px}
  body.cp-staff-layout .cp-nav-bar{
   display:flex;align-items:center;gap:12px;box-sizing:border-box;margin:0 0 14px;padding:6px 12px;
   border-radius:12px;color:#0f172a;background:#fff;border:1px solid #e2e8f0;font:600 15px/1.4 var(--cp-nav-font);
@@ -88,6 +93,8 @@
   body.cp-nav-ready .cp-nav-panel .cp-nav-heading button:is(.cb-sidebar-close,.account-sidebar-close,.cp-nav-close){display:none!important}
   body.cp-nav-ready.cp-nav-collapsed{--cp-nav-size:0px}
   body.cp-nav-ready.cp-nav-collapsed :is(#id-left.cb-sidebar-host,#cb-sidebar-fallback,#cpo-account .account-sidebar,.cp-nav-staff){display:none!important}
+  body.cp-staff-layout:not(.cp-nav-rtl) .fiche.cp-staff-content{margin-left:calc(var(--cp-nav-size) + var(--cp-gutter))!important}
+  body.cp-staff-layout.cp-nav-rtl .fiche.cp-staff-content{margin-right:calc(var(--cp-nav-size) + var(--cp-gutter))!important}
   body.cp-nav-ready.cp-staff-layout #id-right {margin-left:var(--cp-nav-size)!important;margin-right:0!important}
   body.cp-nav-ready.cp-nav-rtl:is(.cpo-board-sidebar,.cp-staff-layout) #id-right{margin-left:0!important;margin-right:var(--cp-nav-size)!important}
   body.cp-nav-ready.cp-nav-rtl[data-sidebar-layout=fallback] #cp-boards{margin:0 var(--cp-nav-size) 0 0}

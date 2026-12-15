@@ -173,7 +173,12 @@
    bar.append(back);
   }
   panel.append(heading);
-  native.before(bar);
+  // Dolibarr can omit #id-right when the native left menu is disabled.
+  // Reserve the sidebar once on the actual page column.
+  if (!native.closest('#id-right')) native.closest('.fiche')?.classList.add('cp-staff-content');
+  const title=document.querySelector('#cp-books .mb-heading');
+  if (title) title.prepend(toggle);
+  else native.before(bar);
   document.body.append(panel,shade);
   let open=false;
   function drawer(value,focus=false) {

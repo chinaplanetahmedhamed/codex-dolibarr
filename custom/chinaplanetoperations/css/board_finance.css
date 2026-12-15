@@ -5,7 +5,7 @@
 #cp-books{
  --ink:#0f172a;--muted:#52647d;--line:#dce3ed;--action:#4f46e5;
  font:500 15px/1.65 ChinaPlanetCairo,system-ui,sans-serif;color:var(--ink);
- text-align:start;max-width:1740px;min-width:0;margin-inline:auto;padding:clamp(14px,2.2vw,36px);
+ box-sizing:border-box;text-align:start;max-width:1800px;min-width:0;margin-inline:auto;padding:clamp(16px,2vw,32px);
 }
 #cp-books *{box-sizing:border-box}
 #cp-books :is(h1,h2,h3){font-family:inherit;line-height:1.45;letter-spacing:normal;font-weight:800;text-align:start;color:var(--ink)}
@@ -18,6 +18,9 @@
  display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:13px;color:#4f46e5;background:#eef2ff;font-size:18px
 }
 #cp-books .mb-heading>i{height:52px;flex-basis:52px;color:white;background:var(--action);font-size:22px}
+#cp-books .mb-heading{min-width:0;overflow-wrap:anywhere}
+#cp-books .mb-heading .cp-nav-toggle+i{display:none}
+#cp-books .mb-heading .cp-nav-toggle{background:#fff;border:1px solid var(--line);color:#4338ca}
 #cp-books .mb-heading span,#cp-books .mb-muted{font-size:14px;color:var(--muted);margin:10px 0 18px}
 #cp-books .mb-buttons{flex-wrap:wrap;gap:8px}
 #cp-books .mb-link{
@@ -31,7 +34,7 @@
 #cp-books .mb-link.mb-primary:hover{background:#4338ca}
 #cp-books .mb-link:disabled{opacity:.55;cursor:default}
 #cp-books :is(a,button,input,select,[tabindex]):focus-visible{outline:3px solid #818cf8;outline-offset:2px}
-#cp-books :is(.mb-filter,.mb-scroll,.mb-metric,.mb-destination){
+#cp-books :is(.mb-filter,.mb-scroll,.mb-metric){
  background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 5px #0f172a04;
 }
 #cp-books .mb-filter{display:flex;align-items:end;gap:14px;padding:16px;flex-wrap:wrap;margin:0 0 20px}
@@ -51,9 +54,32 @@
 #cp-books .mb-in{color:#047857}
 #cp-books .mb-out{color:#be123c}
 #cp-books .mb-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-top:24px}
-#cp-books .mb-destination{display:flex;align-items:center;gap:12px;padding:17px;text-decoration:none;color:var(--ink)}
-#cp-books .mb-destination strong{font:750 16px/1.5 ChinaPlanetCairo,system-ui,sans-serif}
-#cp-books .mb-destination span{margin-inline-start:auto;font-size:20px;color:#64748b}
+
+/* One toolbar, followed by one line per currency within each measure. */
+#cp-books .mb-period,#cp-books .mb-period label{display:flex;align-items:center;gap:8px;min-width:0;margin:0}
+#cp-books .mb-period label{font-size:14px;font-weight:700;color:var(--muted)}
+#cp-books .mb-period input[type=month]{width:185px;min-width:0;direction:ltr}
+#cp-books .mb-overview .mb-metric{min-width:0;display:flex;flex-direction:column;gap:6px}
+#cp-books .mb-overview h2{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:700;color:var(--muted);margin:0 0 4px}
+#cp-books .mb-overview i,#cp-books .mb-section i{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:11px;font-size:15px}
+#cp-books .mb-overview .mb-in i{background:#dcfce7;color:#047857}
+#cp-books .mb-overview .mb-out i{background:#ffe4e6;color:#be123c}
+#cp-books .mb-overview .mb-balance{background:linear-gradient(120deg,#065f55,#047857);border-color:#066958;color:white}
+#cp-books .mb-balance h2{color:inherit}
+#cp-books .mb-balance i{background:#ffffff29}
+#cp-books .mb-overview strong+strong{border-top:1px solid #e8edf4;padding-top:6px}
+#cp-books .mb-balance strong+strong{border-color:#ffffff40}
+#cp-books .mb-overview .mb-amount small{font-size:.6em;letter-spacing:.025em;margin-inline-start:3px}
+#cp-books .mb-sections{display:flex;flex-wrap:wrap;gap:16px;margin:22px 0 28px}
+#cp-books .mb-section{flex:1 1 230px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+#cp-books .mb-section h2{font-size:17px;margin:0 4px 10px;padding:0 0 13px;border-bottom:1px solid #e8edf4}
+#cp-books .mb-section>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:5px 12px}
+#cp-books .mb-finance{flex:2 1 485px}
+#cp-books .mb-people i{background:#e6f6ff;color:#0369a1}
+#cp-books .mb-company i{background:#f1f5f9;color:#475569}
+#cp-books .mb-destination{display:flex;align-items:center;gap:10px;padding:8px 5px;border-radius:10px;text-decoration:none;color:var(--ink);min-width:0}
+#cp-books .mb-destination strong{font:700 15px/1.5 ChinaPlanetCairo,system-ui,sans-serif}
+#cp-books .mb-destination span{margin-inline-start:auto;font-size:18px;color:#64748b}
 #cp-books .mb-destination:hover{background:#f5f5ff;border-color:#a5b4fc;color:#4338ca}
 #cp-books .mb-scroll{max-width:100%;overflow:auto;margin:12px 0 20px}
 #cp-books table{border-collapse:collapse;width:100%;font:inherit;font-size:14px;text-align:start}
@@ -72,19 +98,33 @@
  #cp-books .mb-filter{gap:10px}
 }
 @media(max-width:600px){
- #cp-books{padding:12px 4px}
+ #cp-books{padding:14px 12px}
+ #cp-books .mb-head .mb-buttons{max-width:100%}
+ #cp-books[data-view=overview] .mb-buttons{width:100%}
+ #cp-books .mb-period{flex:1;flex-wrap:wrap}
+ #cp-books .mb-period label{flex:1 1 130px;font-size:0;gap:0}
+ #cp-books .mb-period input[type=month]{width:100%;font-size:13px;padding-inline:7px}
+ #cp-books .mb-sections{gap:12px;margin:14px 0}
+ #cp-books .mb-section{flex-basis:100%;padding:12px}
+ #cp-books .mb-overview .mb-metric{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+ #cp-books .mb-overview h2{grid-column:1/-1;margin-bottom:2px}
+ #cp-books .mb-overview .mb-metric strong{font-size:clamp(16px,4.3vw,20px);max-width:100%}
+ #cp-books .mb-overview strong+strong{border:0;padding:0}
+ #cp-books .mb-overview strong:only-of-type{grid-column:1/-1}
  #cp-books .mb-head{gap:10px;margin-bottom:14px}
  #cp-books .mb-heading>i{flex-basis:42px;height:42px;font-size:18px}
  #cp-books .mb-filter>*{flex:1 1 100%}
  #cp-books .mb-grid,#cp-books .mb-metrics{gap:9px}
- #cp-books .mb-destination{padding:11px 14px}
+ #cp-books .mb-destination{padding:6px 4px}
  #cp-books .mb-metric{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
  #cp-books .mb-metric>span{margin:0}
 }
 @media print{
  @page{size:A4;margin:15mm}
- .cp-board-books :is(#id-top,#id-left,#id-footer),#cp-books :is(.mb-filter,.mb-buttons,.mb-grid,.mb-search,button){display:none!important}
+ .cp-board-books :is(#id-top,#id-left,#id-footer),#cp-books :is(.mb-filter,.mb-buttons,.mb-grid,.mb-sections,.mb-search,button){display:none!important}
  #cp-books{padding:0;font-size:11px}
+ #cp-books .mb-overview .mb-balance,#cp-books .mb-balance h2{background:white;color:#0f172a}
+ #cp-books .mb-overview i{display:none}
  #cp-books .mb-scroll{overflow:visible}
  #cp-books table,#cp-books td .mb-link{font-size:10px}
  #cp-books :is(td,th,td .mb-link){white-space:normal;overflow-wrap:anywhere;padding:4px}

@@ -62,7 +62,14 @@ cpo_workspace_assets(cpo_workspace_navigation($db,$user,$conf,$ar),$financeView)
  <div class="mb-heading"><i aria-hidden="true" class="fas fa-<?= $h($section[1]) ?>"></i>
  <div><h1><?= $h($section[2]) ?></h1><span><?= $h($companyName) ?> · <?= $h($monthView?$month:$today) ?></span></div></div>
  <div class="mb-buttons">
- <?php
+ <?php if ($financeView==='overview') { ?>
+  <form class="mb-period" method="get" action="boards.php">
+   <input type="hidden" name="view" value="overview">
+   <input type="hidden" name="lang" value="<?= $ar?'ar_SA':'en_US' ?>">
+   <label><?= $tr('Month','الشهر') ?><input type="month" name="month" max="<?= $h(substr($today,0,7)) ?>" value="<?= $h($month) ?>"></label>
+   <button class="mb-link mb-primary"><?= $tr('Apply','عرض') ?></button>
+  </form>
+ <?php }
  if ($financeView!=='overview') echo $link($pageUrl('overview',['month'=>$month]),$tr('Overview','نظرة عامة'),'chart-pie');
  if ($financeView==='wallets' && $can('societe','creer')) echo $link($native('/societe/card.php?action=create&type=c'),$tr('New customer','عميل جديد'),'user-plus',true);
  if ($bankView && $can('banque','modifier') && $financeView!=='results') {
@@ -87,7 +94,7 @@ try {
             throw new RuntimeException('Bank outside entity',403);
         }
     }
-    if ($monthView || $financeView==='wallets') {
+    if (($monthView && $financeView!=='overview') || $financeView==='wallets') {
         echo '<form class="mb-filter" method="get" action="boards.php"><input type="hidden" name="view" value="'.$h($financeView).'"><input type="hidden" name="lang" value="'.($ar?'ar_SA':'en_US').'">';
         if ($monthView) echo '<label>'.$tr('Month','الشهر').'<input type="month" name="month" max="'.substr($today,0,7).'" value="'.$month.'"></label>';
         else echo '<label>'.$tr('Customer','العميل').'<input type="search" name="q" value="'.$h($search).'" placeholder="'.$tr('Name or customer number','الاسم أو رقم العميل').'"></label>';
@@ -101,7 +108,20 @@ try {
     $rows=[];
     if ($bankView || ($financeView==='overview' && isset($financePages['treasury']))) {
         $ledger=$book->book($first,$last,$bankView?$account:0,$base);
-        foreach ($ledger['totals'] as $currency=>$totals) {
+        if ($financeView==='overview' && $ledger['totals']) {
+            // Each currency retains its own amount. Only the presentation is grouped.
+            echo '<div class="mb-metrics mb-overview">';
+            foreach ([
+                ['balance',$tr('Closing balance','رصيد نهاية الفترة'),'wallet','mb-balance'],
+                ['in',$tr('Incoming','المقبوضات'),'arrow-down','mb-in'],
+                ['out',$tr('Outgoing','المدفوعات'),'arrow-up','mb-out'],
+            ] as [$field,$caption,$icon,$style]) {
+                echo '<section class="mb-metric '.$style.'"><h2><i aria-hidden="true" class="fas fa-'.$icon.'"></i>'.$caption.'</h2>';
+                foreach ($ledger['totals'] as $currency=>$totals) echo '<strong>'.$money($totals[$field],$currency).'</strong>';
+                echo '</section>';
+            }
+            echo '</div>';
+        } else foreach ($ledger['totals'] as $currency=>$totals) {
             echo '<div class="mb-metrics">'.$metric($tr('Closing balance','رصيد نهاية الفترة'),$money($totals['balance'],$currency))
                 .$metric($tr('Incoming','المقبوضات'),$money($totals['in'],$currency),'mb-in')
                 .$metric($tr('Outgoing','المدفوعات'),$money($totals['out'],$currency),'mb-out').'</div>';
@@ -111,12 +131,17 @@ try {
     }
     switch ($financeView) {
     case 'overview':
-        echo '<section class="mb-grid">';
-        foreach ($financePages as $key=>$item) {
+        $groups=[];
+        foreach ($financePages as $key=>[$area,$icon,$title]) {
             if ($key==='overview') continue;
-            echo '<a class="mb-destination" href="'.$h($pageUrl($key,['month'=>$month])).'"><i class="fas fa-'.$h($item[1]).'" aria-hidden="true"></i><strong>'.$h($item[2]).'</strong><span aria-hidden="true">'.($ar?'←':'→').'</span></a>';
+            $groups[$area][]='<a class="mb-destination" href="'.$h($pageUrl($key,['month'=>$month])).'"><i class="fas fa-'.$h($icon).'" aria-hidden="true"></i><strong>'.$h($title).'</strong><span aria-hidden="true">'.($ar?'←':'→').'</span></a>';
         }
-        echo '</section>';
+        echo '<div class="mb-sections">';
+        foreach (['finance'=>$tr('Finance & accounts','المالية والحسابات'),'people'=>$tr('People & payroll','الموظفون والرواتب'),'company'=>$tr('Company','إدارة الشركة')] as $area=>$title) {
+            if (empty($groups[$area])) continue;
+            echo '<section class="mb-section mb-'.$area.'"><h2>'.$h($title).'</h2><div>'.implode('',$groups[$area]).'</div></section>';
+        }
+        echo '</div>';
         if (isset($ledger)) {
             echo '<h2>'.$tr('Latest treasury entries','آخر حركات الخزينة').'</h2>';
             foreach (array_slice(array_reverse($ledger['rows']),0,8) as $r) $rows[]=[$h($r['day']),$h($r['ref']),$h($r['label']),$money($r['amount'],$r['currency'])];
