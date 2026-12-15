@@ -10,6 +10,10 @@ if (!function_exists('cpcc_admin_shell_url')) {
     function cpcc_admin_shell_url($path, $context = array())
     {
         $url = dol_buildpath($path, 1);
+        if ($path === '/chinaplanetoperations/tasks/boards.php') {
+            $customer = (int) ($context['socid'] ?? 0);
+            return $url.($customer > 0 ? '?customer='.$customer : '');
+        }
         $query = array();
         foreach (array('socid', 'projectid') as $key) {
             if (!empty($context[$key])) $query[$key] = (int) $context[$key];
@@ -33,12 +37,22 @@ if (!function_exists('cpcc_admin_shell_navigation')) {
     function cpcc_admin_shell_navigation($active = '', $context = array(), $pageTitle = '')
     {
         global $user;
+        global $db, $conf, $langs;
+        // Reuse the Boards sidebar on internal pages. Portal navigation stays separate.
+        if (isset($db, $conf, $langs) && empty($user->socid) && empty($user->fk_soc)
+            && function_exists('isModEnabled') && isModEnabled('chinaplanetoperations')
+            && in_array($active, ['shipping','tracking','shipments','shippingprices','portal','documents','reports','website_requests','workspace','sop','dashboard'], true)) {
+            require_once __DIR__.'/../../chinaplanetoperations/lib/workspace_navigation.lib.php';
+            $nav = cpo_workspace_navigation($db, $user, $conf, strpos($langs->defaultlang, 'ar') === 0);
+            $page = ['portal'=>'customers','tracking'=>'shipping'][$active] ?? $active;
+            if (basename($_SERVER['SCRIPT_NAME'] ?? '') === 'shipping_orders.php') $page = 'shippingorders';
+            cpo_workspace_assets($nav, $page, (int) ($context['socid'] ?? 0));
+        }
         $taskOnly = empty($user->admin) && empty($user->socid) && $user->hasRight('chinaplanetoperations', 'task_read_own') && !$user->hasRight('chinaplanetoperations', 'read');
         $items = array(
             'workspace'=>array('/chinaplanetoperations/workspace.php', 'fa-compass', 'Workspace / مساحة العمل', 'Today / اليوم'),
             'dashboard'=>array('/chinaplanetcustomercenter/admin_dashboard.php', 'fa-chart-line', 'Dashboard / الرئيسية', 'Home / الرئيسية'),
             'website_requests'=>array('/chinaplanetoperations/operations/public_requests.php', 'fa-inbox', 'Website Requests / طلبات الموقع', 'Requests / الطلبات'),
-            'portal'=>array('/chinaplanetcustomercenter/board.php', 'fa-users', 'Customer Center / مركز العملاء', 'Customers / العملاء'),
             'shipping'=>array('/chinaplanetlogistics/index.php', 'fa-ship', 'Shipping Center / مركز الشحن', 'Shipping / الشحن'),
             'documents'=>array('/chinaplanetcustomercenter/documents.php', 'fa-folder-open', 'Documents / المستندات'),
             'reports'=>array('/chinaplanetcustomercenter/operation_reports.php', 'fa-clipboard-check', 'Reports / التقارير'),
@@ -46,10 +60,9 @@ if (!function_exists('cpcc_admin_shell_navigation')) {
             'tasks'=>array('/chinaplanetoperations/tasks/board.php', 'fa-tasks', 'Team Tasks / مهام الفريق'),
         );
 
-        $primaryKeys = array('workspace', 'website_requests', 'portal', 'shipping');
+        $primaryKeys = array('workspace', 'website_requests', 'tasks', 'shipping');
         $groups = array(
-            'work'=>array('fa-briefcase', 'Work / العمل', array('tasks', 'sop')),
-            'records'=>array('fa-folder-open', 'More / المزيد', array('dashboard', 'documents', 'reports')),
+            'records'=>array('fa-folder-open', 'More / المزيد', array('dashboard', 'documents', 'reports', 'sop')),
         );
 
         if ($taskOnly) {
@@ -66,12 +79,12 @@ if (!function_exists('cpcc_admin_shell_navigation')) {
 
         // Older shipping pages still pass their former section key. Keep those
         // calls compatible while presenting one clear Shipping Center entry.
-        $activeAliases = array('tracking'=>'shipping', 'shippingprices'=>'shipping', 'shipments'=>'shipping');
+        $activeAliases = array('portal'=>'tasks', 'tracking'=>'shipping', 'shippingprices'=>'shipping', 'shipments'=>'shipping');
         $activeKey = isset($activeAliases[$active]) ? $activeAliases[$active] : $active;
         $currentItem = isset($items[$activeKey]) ? $items[$activeKey] : array('', 'fa-bars', $pageTitle !== '' ? $pageTitle : 'Navigation / القائمة');
         $navId = 'cpad-nav-links-'.substr(md5((string) $activeKey.'|'.serialize($context)), 0, 8);
 
-        print '<nav class="cpad-nav" data-cpad-mobile-nav aria-label="Customer Center navigation">';
+        print '<nav class="cpad-nav" data-cpad-mobile-nav aria-label="Workspace navigation">';
         print '<button type="button" class="cpad-nav-toggle" aria-expanded="false" aria-controls="'.dol_escape_htmltag($navId).'">';
         print '<span class="cpad-nav-current"><span class="fas '.dol_escape_htmltag($currentItem[1]).'"></span>';
         print '<span><small>Current section / القسم الحالي</small><strong>'.dol_escape_htmltag($currentItem[2]).'</strong></span></span>';

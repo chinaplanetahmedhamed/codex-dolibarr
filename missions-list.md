@@ -92,3 +92,5 @@ M144 final r5 —2026-12-08: source5646d90a deployed to canonical backup-ERP and
 Ahmed Hamed owns the [local removal](docs/MISSIONS/M148_REMOVE_CENTERS.md). Codex is responsible for implementation and local checks.
 
 M148 verified locally. Both staff screens were removed and Office Expenses was deactivated and archived locally. Backup ERP and production remain unchanged.
+
+M148 follow-up on 2026-12-16. Boards is the single staff customer entry on the Mac. The shared staff sidebar, shipping links and invoice detail read were checked locally. The external browser home remains in Customer Center.

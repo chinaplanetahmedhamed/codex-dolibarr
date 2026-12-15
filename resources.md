@@ -152,3 +152,5 @@ M144 final r5 —2026-12-08: source5646d90a deployed to canonical backup-ERP and
 Customer Center retired its staff financial portfolio and project operations pages. Operations retains the Boards customer statement and the internal team overview. [Local evidence and recovery](docs/MISSIONS/M148_REMOVE_CENTERS.md). No release to Backup ERP or production.
 
 M148 follow-up. The Mac custom Office Expenses module is inactive and outside the web root. The native expense report module remains enabled. Recovery details are in the same mission.
+
+M148 staff navigation on 2026-12-16. Operations owns the [shared navigation](custom/chinaplanetoperations/lib/workspace_navigation.lib.php) used on Boards, account statements and related staff pages. Customer Center retains its external home and record services. See the [mission](docs/MISSIONS/M148_REMOVE_CENTERS.md) for Mac-only checks and recovery.

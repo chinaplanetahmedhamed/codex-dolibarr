@@ -32,12 +32,13 @@ m031_assert_contains($portal, 'if ($shipmentId <= 0) return array();', 'Invalid 
 
 $board = m031_source('custom/chinaplanetcustomercenter/board.php');
 m031_assert_contains($board, "lib/export.lib.php", 'Commercial document helper loading');
-m031_assert_contains($board, 'cpcc_portal_customer_document_count($db, $user, $socid)', 'Dashboard shared document count');
+m031_assert_contains(m031_source('custom/chinaplanetcustomercenter/lib/customer_home.lib.php'), 'cpcc_portal_customer_document_count($db, $user, $customer)', 'Portal home shared document count');
 
 $documents = m031_source('custom/chinaplanetcustomercenter/documents.php');
-m031_assert_contains($documents, 'cpcc_export_documents($db, $socid, 0, 0, true)', 'Customer-visible commercial documents');
-m031_assert_contains($documents, '(!$is_external && $socid > 0) ? cpcc_export_documents', 'Admin-only commercial document query');
-m031_assert_contains($documents, 'if (!$is_external && $socid > 0)', 'Admin-only commercial document section');
+m031_assert_contains($documents, '$socid > 0 ? cpcc_export_documents($db, $socid, 0, 0, $is_external)', 'Scope commercial documents to the selected customer and role');
+$exports = m031_source('custom/chinaplanetcustomercenter/lib/export.lib.php');
+m031_assert_contains($exports, 'if ($customerVisibleOnly) $sql .= " AND d.customer_visible=1 AND (d.fk_shipment IS NULL OR l.customer_visible=1)"', 'External publication and shipment visibility');
+m031_assert_contains($documents, 'cpcc_portal_customer_scope_id($db, $user, GETPOSTINT(\'socid\'))', 'Authenticated customer selection');
 m031_assert_contains($documents, 'المستندات التجارية / Commercial Documents', 'Combined Documents page section');
 m031_assert_contains($documents, "llxHeader('', 'Documents / المستندات'", 'Generic customer Documents browser title');
 m031_assert_contains($documents, 'cpcc-document-type', 'Compact customer document type');

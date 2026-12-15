@@ -102,7 +102,7 @@ class modChinaPlanetOperations extends DolibarrModules
         );
         $this->menu[$r++] = array(
             'fk_menu'=>'0', 'type'=>'top',
-            'titre'=>'TeamTasks', 'mainmenu'=>'chinaplanettasks', 'leftmenu'=>'0',
+            'titre'=>'CPOBoardsShortcut', 'mainmenu'=>'chinaplanettasks', 'leftmenu'=>'0',
             'url'=>'/custom/chinaplanetoperations/tasks/board.php',
             'langs'=>'chinaplanetoperations@chinaplanetoperations',
             'position'=>92, 'enabled'=>'$conf->chinaplanetoperations->enabled',

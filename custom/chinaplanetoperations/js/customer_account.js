@@ -90,7 +90,7 @@ function installAccountShell(){
  select.addEventListener('change',syncView);syncView();
  const actionsGroup=make('section','account-sidebar-group'),actions=root.querySelector('.account-actions.screen-only');actionsGroup.append(make('h2','',t('Page actions','إجراءات الصفحة')),actions);
  const footer=root.querySelector('footer.account-note'),audit=footer?.querySelector('a');if(audit)actions.append(audit);
- const settings=make('section','account-sidebar-group account-sidebar-settings'),themeKey=`cpo-boards-theme:${c.entity}:${c.user}`;let theme='dark';try{theme=localStorage.getItem(themeKey)||theme;}catch{}
+ const settings=make('section','account-sidebar-group account-sidebar-settings'),themeKey=`cpo-boards-theme:${c.entity}:${c.user}`;let theme='light';try{theme=localStorage.getItem(themeKey)||theme;}catch{}
  const themeControl=control('',()=>{theme=theme==='light'?'dark':'light';try{localStorage.setItem(themeKey,theme);}catch{}applyTheme();});
  function applyTheme(){root.dataset.theme=theme==='light'?'light':'dark';themeControl.textContent=theme==='light'?t('Dark appearance','المظهر الداكن'):t('Light appearance','المظهر الفاتح');}
  applyTheme();settings.append(make('h2','',t('Settings','الإعدادات')),themeControl);sidebar.append(sidebarHead,navigation,actionsGroup,viewGroup,settings);
@@ -109,6 +109,18 @@ function installAccountShell(){
  function setOpen(value,focus){opened=small.matches&&value;root.classList.toggle('account-sidebar-open',opened);toggle.setAttribute('aria-expanded',String(opened));sidebar.inert=small.matches&&!opened;if(sidebar.inert)sidebar.setAttribute('aria-hidden','true');else sidebar.removeAttribute('aria-hidden');if(focus){if(opened)close.focus();else toggle.focus();}}
  sidebar.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened&&!dialog.open){e.preventDefault();setOpen(false,true);}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened&&!dialog.open&&!e.defaultPrevented){e.preventDefault();setOpen(false,true);}});
  small.addEventListener('change',()=>setOpen(false,false));setOpen(false,false);
+ if(window.CPWorkspace){
+  boards.remove();
+  CPWorkspace.mount(sidebar,sidebarHead,toggle,close,settings);
+  for(const link of navigation.children)CPWorkspace.decorate(link,'context','arrow-circle-'+(ar?'right':'left'));
+  for(const control of actions.querySelectorAll('a,button')){
+   const href=control.getAttribute('href')||'';
+   const glyph=control.id==='add-record'?'plus':control.id==='add-column'?'columns':href.includes('xlsx')?'file-excel':href.includes('print')?'print':href.includes('audit')?'history':'wallet';
+   CPWorkspace.decorate(control,'action',glyph);
+  }
+  for(const control of viewNav.children)CPWorkspace.decorate(control,'view',({ledger:'table',statement:'file-invoice',spending:'tags',feed:'stream',workspace:'columns'})[control.dataset.accountView]||'list');
+  sidebar.addEventListener('click',e=>{if(small.matches&&e.target.closest('.account-actions button'))setOpen(false,false);});
+ }
  function fit(){const header=document.getElementById('id-top');root.style.setProperty('--account-top',Math.max(0,header?.getBoundingClientRect().bottom||0)+'px');}
  fit();window.addEventListener('resize',fit);if(window.ResizeObserver&&document.getElementById('id-top'))new ResizeObserver(fit).observe(document.getElementById('id-top'));
 }

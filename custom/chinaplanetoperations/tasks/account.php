@@ -35,6 +35,8 @@ try {
     if($format==='print'){echo CustomerAccountView::render($statement,$config);}else{
         $conf->dol_hide_leftmenu=1; // Request-local; native top menu stays permission-aware.
         llxHeader('',($config['lang']==='ar'?'كشف الحساب':'Customer account statement'));
+        require_once __DIR__.'/../lib/workspace_navigation.lib.php';
+        cpo_workspace_assets(cpo_workspace_navigation($db, $user, $conf, $config['lang'] === 'ar'), 'account', $customer);
         echo CustomerAccountView::fragment($statement,$config);llxFooter();
     }
 } catch(Throwable $e){http_response_code(403);echo '<p>'.htmlspecialchars('Account statement unavailable: '.$e->getMessage(),ENT_QUOTES,'UTF-8').'</p>';}

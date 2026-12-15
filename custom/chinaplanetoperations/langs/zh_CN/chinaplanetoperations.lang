@@ -529,6 +529,7 @@ InternalTaskUploadSuccess=文件上传完成。
 InternalTaskUploadFailed=文件上传失败。
 InternalTaskUploadTooLarge=文件过大。此文件类型最大为 __MAX__ MB。
 TeamTasks=团队任务
+CPOBoardsShortcut=看板
 InternalTaskManageColumns=管理列
 InternalTaskManageColumnsHelp=配置工作列的名称、颜色、启用状态和顺序；流程列保持受保护。
 InternalTaskAddColumn=添加工作列

@@ -39,7 +39,7 @@ foreach ($destinations as $destination) {
 }
 commandCenterAssert(strpos($dashboard, '/chinaplanetoperations/index.php') !== false, 'internal team overview is linked');
 commandCenterAssert(strpos($dashboard, 'service_type=shipping_booking') !== false, 'new shipping booking shortcut is linked');
-commandCenterAssert(strpos($dashboard, '/chinaplanetoperations/tasks/board.php') !== false, 'internal task board is linked');
+commandCenterAssert(strpos($dashboard, '/chinaplanetoperations/tasks/board.php') === false && substr_count($dashboard, '<b>Boards</b>') === 1, 'single Boards quick action');
 
 commandCenterAssert(strpos($dashboard, 'cpcc_financial_summary') !== false, 'financial totals use the customer finance business logic');
 commandCenterAssert(strpos($dashboard, 'cpadTableExists') !== false, 'optional module tables are guarded');

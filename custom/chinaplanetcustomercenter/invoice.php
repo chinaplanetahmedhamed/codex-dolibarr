@@ -41,8 +41,18 @@ $lineSql .= " ORDER BY fd.rang,fd.rowid";
 $res = $db->query($lineSql);
 if ($res) while ($o = $db->fetch_object($res)) $lines[] = $o;
 $payments = array();
-$publicNoteSql = cpcc_financial_payment_public_note_sql($db, 'p', 'payment_extra');
-$res = $db->query("SELECT p.datep,p.ref,p.num_paiement,pf.amount,pf.multicurrency_amount,".$publicNoteSql['select']." FROM ".MAIN_DB_PREFIX."paiement p JOIN ".MAIN_DB_PREFIX."paiement_facture pf ON pf.fk_paiement=p.rowid".$publicNoteSql['join']." WHERE pf.fk_facture=".$id." AND ".cpcc_financial_payment_status_sql('p')." ORDER BY p.datep,p.rowid");
+// Only the optional customer-facing payment field may supply a note here.
+$extraTable = MAIN_DB_PREFIX.'paiement_extrafields';
+$noteColumn = $db->query("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()"
+    ." AND TABLE_NAME='".$db->escape($extraTable)."' AND COLUMN_NAME='cpcc_public_note' LIMIT 1");
+$hasPublicNote = $noteColumn && $db->num_rows($noteColumn) > 0;
+$paymentSql = "SELECT p.datep,p.ref,p.num_paiement,pf.amount,pf.multicurrency_amount,"
+    .($hasPublicNote ? "COALESCE(pe.cpcc_public_note,'')" : "''")." AS public_note"
+    ." FROM ".MAIN_DB_PREFIX."paiement p JOIN ".MAIN_DB_PREFIX."paiement_facture pf ON pf.fk_paiement=p.rowid"
+    .($hasPublicNote ? " LEFT JOIN ".$extraTable." pe ON pe.fk_object=p.rowid" : "")
+    ." WHERE pf.fk_facture=".(int)$id." AND p.entity=".(int)$conf->entity
+    ." AND ".cpcc_financial_payment_status_sql('p')." ORDER BY p.datep,p.rowid";
+$res = $db->query($paymentSql);
 if ($res) while ($o = $db->fetch_object($res)) $payments[] = $o;
 $invoiceStatusLabels = array('paid'=>'مدفوعة / Paid','partial'=>'مدفوعة جزئياً / Partially paid','open'=>'غير مدفوعة / Open','overdue'=>'متأخرة / Overdue');
 $dueDate = cpcc_portal_date($invoice['due_date']);

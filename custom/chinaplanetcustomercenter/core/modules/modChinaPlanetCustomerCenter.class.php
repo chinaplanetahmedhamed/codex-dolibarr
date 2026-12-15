@@ -73,7 +73,7 @@ class modChinaPlanetCustomerCenter extends DolibarrModules
             'position' => 98,
             'enabled' => '$conf->chinaplanetcustomercenter->enabled',
             'perms' => '$user->hasRight("chinaplanetcustomercenter","read")',
-            'user' => 2,
+            'user' => 1,
             'picto' => 'project',
         );
 
@@ -130,7 +130,7 @@ class modChinaPlanetCustomerCenter extends DolibarrModules
             'position' => 100,
             'enabled' => '$conf->chinaplanetcustomercenter->enabled',
             'perms' => '$user->hasRight("chinaplanetcustomercenter","read")',
-            'user' => 2,
+            'user' => 1,
         );
 
         $this->menu[$r++] = array(

@@ -11,7 +11,7 @@ function shellAssert($condition, $message)
 }
 
 $helper = file_get_contents($root.'/chinaplanetcustomercenter/lib/admin_shell.lib.php');
-foreach (array('dashboard','portal','shipping','documents','reports','sop','tasks','workspace') as $key) {
+foreach (array('dashboard','shipping','documents','reports','sop','tasks','workspace') as $key) {
     shellAssert(strpos($helper, "'".$key."'=>array(") !== false, 'shared navigation contains '.$key);
 }
 foreach (array('tracking','shippingprices','shipments') as $legacyShippingKey) {
@@ -26,7 +26,6 @@ shellAssert(strpos($helper, 'class="cpad-nav-links"') !== false, 'shared navigat
 shellAssert(strpos($helper, 'aria-current="page"') !== false, 'shared navigation identifies the current page');
 
 $pages = array(
-    'chinaplanetcustomercenter/board.php'=>"cpcc_admin_shell_open('portal'",
     'chinaplanetlogistics/index.php'=>"cpcc_admin_shell_open('shipping'",
     'chinaplanetlogistics/list.php'=>"cpcc_admin_shell_open('shipments'",
     'chinaplanetoperations/operations/shipping_orders.php'=>"cpcc_admin_shell_open('shipping'",
@@ -59,7 +58,7 @@ foreach ($pages as $relative=>$needle) {
 $board = file_get_contents($root.'/chinaplanetcustomercenter/board.php');
 $documents = file_get_contents($root.'/chinaplanetcustomercenter/documents.php');
 $shipmentList = file_get_contents($root.'/chinaplanetlogistics/list.php');
-shellAssert(strpos($board, 'if ($is_external) cpcc_portal_navigation') !== false, 'portal home preserves external navigation');
+shellAssert(strpos($board, 'cpcc_render_customer_home(') !== false && strpos(file_get_contents($root.'/chinaplanetcustomercenter/lib/customer_home.lib.php'), 'cpcc_portal_navigation(') !== false, 'portal home preserves external navigation');
 shellAssert(strpos($documents, 'if ($is_external) cpcc_portal_navigation') !== false, 'documents preserve external navigation');
 shellAssert(strpos($shipmentList, 'if ($is_external) cpcc_portal_navigation') !== false, 'shipment list preserves external navigation');
 

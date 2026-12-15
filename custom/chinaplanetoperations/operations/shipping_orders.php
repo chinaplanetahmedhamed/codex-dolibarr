@@ -14,7 +14,7 @@ $bucket = OperationsService::normalizeShippingOrderBucket(GETPOST('bucket', 'alp
 $query = trim((string) GETPOST('q', 'alphanohtml'));
 $requestedSocid = GETPOSTINT('socid');
 $socid = cpcc_portal_customer_scope_id($db, $user, $requestedSocid);
-$canOpenCustomerCenter = cpcc_portal_has_any_right($user, array(array('chinaplanetcustomercenter', 'read')));
+$canOpenBoards = getDolGlobalInt('CPO_BOARDS_ENABLED') && cpo_task_can_open($db, $user);
 $canWrite = cpo_can($user, 'operation_write');
 
 $customers = array();
@@ -66,7 +66,7 @@ $morecss = array(
     cpo_asset('/custom/chinaplanetoperations/css/shipping_orders.css'),
 );
 llxHeader('', 'Shipping Orders / طلبات الشحن', '', '', 0, 0, array(), $morecss);
-cpcc_admin_shell_open('shipping', 'Shipping Orders / طلبات الشحن', 'إدارة حجوزات الشحن المؤكدة من العميل دون خلطها بطلبات البيع أو الشحنات الفعلية', 'fa-clipboard-list');
+cpcc_admin_shell_open('shipping', 'Shipping Orders / طلبات الشحن', 'إدارة حجوزات الشحن المؤكدة من العميل دون خلطها بطلبات البيع أو الشحنات الفعلية', 'fa-clipboard-list', array('socid'=>$socid));
 ?>
 <main class="cpos" dir="rtl">
   <header class="cpos-hero">
@@ -102,7 +102,7 @@ cpcc_admin_shell_open('shipping', 'Shipping Orders / طلبات الشحن', 'إ
         <tbody><?php foreach ($rows as $row) { $route=$routeLabel($row);$equipment=$equipmentLabel($row);$price=$acceptedPrice($row);$carrier=$carrierReference($row); ?>
           <tr>
             <td><a href="<?php echo dol_buildpath('/chinaplanetoperations/operations/view.php?id='.(int) $row['operation_id'], 1); ?>"><bdi dir="ltr"><strong><?php echo $esc($row['reference']); ?></strong></bdi></a><small><?php echo $row['source'] === 'customer_direct' ? 'Customer direct / عميل مباشر' : 'Manual / Legacy · يدوي / قديم'; ?></small><?php if ($row['integrity_exception']) { ?><em class="cpos-issue">Ownership integrity exception</em><?php } ?></td>
-            <td><?php if ($canOpenCustomerCenter && $row['customer_id'] > 0) { ?><a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/board.php?socid='.(int) $row['customer_id'], 1); ?>" dir="auto"><?php echo $esc($row['customer_name'] ?: '—'); ?></a><?php } else { ?><span dir="auto"><?php echo $esc($row['customer_name'] ?: '—'); ?></span><?php } ?></td>
+            <td><?php if ($canOpenBoards && $row['customer_id'] > 0) { ?><a href="<?php echo dol_buildpath('/chinaplanetoperations/tasks/boards.php?customer='.(int) $row['customer_id'], 1); ?>" dir="auto"><?php echo $esc($row['customer_name'] ?: '—'); ?></a><?php } else { ?><span dir="auto"><?php echo $esc($row['customer_name'] ?: '—'); ?></span><?php } ?></td>
             <td><?php if ($route !== '') { ?><bdi dir="ltr"><?php echo $esc($route); ?></bdi><?php } else { ?><span class="cpos-muted">Not captured / غير مسجل</span><?php } ?><?php if ($equipment !== '') { ?><small><bdi dir="ltr"><?php echo $esc($equipment); ?></bdi></small><?php } ?></td>
             <td><?php if ($price !== '') { ?><bdi dir="ltr" class="cpos-money"><?php echo $esc($price); ?></bdi><?php } else { ?><span class="cpos-muted">Not captured / غير مسجل</span><?php } ?></td>
             <td><?php if ($carrier !== '') { ?><bdi dir="ltr"><?php echo $esc($carrier); ?></bdi><?php } else { ?><span class="cpos-muted">Not received / لم يستلم</span><?php } ?></td>

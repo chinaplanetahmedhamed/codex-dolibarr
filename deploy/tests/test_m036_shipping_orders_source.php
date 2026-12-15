@@ -18,7 +18,9 @@ try {
     $assert(strpos($page, "cpo_can(\$user, 'operation_write')") !== false, 'write link not independently permission-gated');
     $assert(strpos($page, 'shippingOrderStats($socid, false, $query)') !== false, 'register KPI counts do not follow customer/text filters');
     $assert(strpos($shippingCenter, "if (cpo_can(\$user, 'read'))") !== false, 'Shipping Center launcher not permission-gated');
-    $assert(strpos($board, "\$canViewShippingOrders = !\$is_external && cpo_can(\$user, 'read')") !== false, 'Customer Center projection not internal and permission gated');
+    $boards = $read('custom/chinaplanetoperations/tasks/boards.php');
+    $boardJs = $read('custom/chinaplanetoperations/js/boards.js');
+    $assert(strpos($boards, "\$config['shippingOrders'] = cpo_can(\$user)") !== false && strpos($boardJs, 'if(cfg.shippingOrders)') !== false, 'Boards shipping orders link must require operations read');
     $assert(strpos($board, 'cpcc_portal_customer_scope_id($db, $user, GETPOSTINT(\'socid\'))') !== false, 'selected customer is not validated by shared scope helper');
 
     $assert(strpos($service, 'SELECT o.rowid,o.ref,o.fk_soc,o.stage,o.next_action,o.date_creation,o.fk_shipment') !== false, 'dedicated allowlisted projection absent');

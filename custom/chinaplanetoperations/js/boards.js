@@ -2,7 +2,7 @@
 'use strict';
 const cfg=JSON.parse(document.getElementById('cb-config').textContent), root=document.getElementById('cb-content'), search=document.getElementById('cb-search'), status=document.getElementById('cb-status'), dialog=document.getElementById('cb-dialog'), cardDialog=document.getElementById('cb-card-dialog');
 function fitCanvas(){const header=document.getElementById('id-top');const top=header?Math.max(0,header.getBoundingClientRect().bottom):0;document.documentElement.style.setProperty('--cb-canvas-top',top+'px');}fitCanvas();window.addEventListener('resize',fitCanvas);if(window.ResizeObserver&&document.getElementById('id-top'))new ResizeObserver(fitCanvas).observe(document.getElementById('id-top'));
-const themeKey='cpo-boards-theme:'+cfg.entity+':'+cfg.user;let theme='dark';try{theme=localStorage.getItem(themeKey)||theme;}catch(e){}function applyTheme(){document.getElementById('cp-boards').classList.toggle('cb-theme-dark',theme==='dark');dialog.classList.toggle('cb-dialog-dark',theme==='dark');cardDialog.classList.toggle('cb-dialog-dark',theme==='dark');}applyTheme();document.getElementById('cb-theme').onclick=()=>{theme=theme==='dark'?'light':'dark';try{localStorage.setItem(themeKey,theme);}catch(e){}applyTheme();};
+const themeKey='cpo-boards-theme:'+cfg.entity+':'+cfg.user;let theme='light';try{theme=localStorage.getItem(themeKey)||theme;}catch(e){}function applyTheme(){document.getElementById('cp-boards').classList.toggle('cb-theme-dark',theme==='dark');dialog.classList.toggle('cb-dialog-dark',theme==='dark');cardDialog.classList.toggle('cb-dialog-dark',theme==='dark');}applyTheme();document.getElementById('cb-theme').onclick=()=>{theme=theme==='dark'?'light':'dark';try{localStorage.setItem(themeKey,theme);}catch(e){}applyTheme();};
 const densityKey='cpo-boards-density:'+cfg.entity+':'+cfg.user;let density='comfortable';try{const saved=localStorage.getItem(densityKey);if(['compact','comfortable'].includes(saved))density=saved;}catch(e){}
 function applyDensity(){document.getElementById('cp-boards').dataset.density=density;}
 function boardsLabel(key,fallback){return typeof cfg.labels?.[key]==='string'&&cfg.labels[key]?cfg.labels[key]:fallback;}
@@ -272,11 +272,45 @@ async function flushAccountCardSummaries(){
 const workspaceGalleryViewKey='cpo-boards-workspace-view:'+cfg.entity+':'+cfg.user;
 let customerWorkspaceQuery='';
 let workspaceGalleryView='cards';try{const saved=localStorage.getItem(workspaceGalleryViewKey);if(['list','cards'].includes(saved))workspaceGalleryView=saved;}catch(e){}
+function showCustomerRecords(customer){
+ const id=Number(customer.rowid);
+ if(!cfg.customerRecords||!Number.isSafeInteger(id)||id<=0)return;
+ const pages=[
+  ['الطلبات','Orders','orders.php'],
+  ['الفواتير','Invoices','invoices.php'],
+  ['عروض الأسعار','Quotations','quotations.php'],
+  ['المستندات','Documents','documents.php'],
+  ['التقارير','Reports','operation_reports.php'],
+  ['المشروعات','Projects','projects.php'],
+  ['الشحنات','Shipments','../chinaplanetlogistics/list.php']
+ ];
+ if(cfg.shippingOrders)pages.push(['طلبات الشحن','Shipping orders','../chinaplanetoperations/operations/shipping_orders.php']);
+ const list=el('div','cb-menu');
+ for(const [ar,en,path] of pages){
+  list.append(link(wsText(ar,en),'../../chinaplanetcustomercenter/'+path+'?socid='+id,'cb-ws-link'));
+ }
+ menu(customer.nom,[],[list]);
+ list.querySelector('a').focus();
+}
+function addCustomerRecords(actions){
+ if(!cfg.customerRecords)return;
+ const customer=cfg.recordsOnly||gallery.customer;
+ if(customer){
+  const label=wsText('الطلبات والمستندات','Orders & documents');
+  if(cfg.recordsOnly)actions.append(link(wsText('كل العملاء','All customers'),'boards.php','cb-ws-link'));
+  actions.append(button(cfg.recordsOnly?label+' · '+customer.nom:label,()=>showCustomerRecords(customer),'cb-ws-link'));
+ }else if(cfg.withoutWorkspace?.length){
+  const title=wsText('عملاء بدون لوحات','Without boards');
+  const options=cfg.withoutWorkspace.map(c=>[c.nom,()=>showCustomerRecords(c)]);
+  actions.append(button(title+' ('+options.length+')',()=>menu(title,options),'cb-ws-link'));
+ }
+}
 function renderWorkspaceBoardGallery(){
  closeListPopover(false);root.replaceChildren();const shell=el('div','cb-boards-home cb-workspace-gallery'),side=el('aside','cb-boards-sidebar'),center=el('section','cb-boards-center');shell.dataset.galleryView=cfg.customer?'cards':workspaceGalleryView;side.setAttribute('aria-hidden','true');shell.append(side,center);root.append(shell);
  const head=el('header','cb-page-head'),heading=el('div'),actions=el('div','cb-ws-actions');heading.append(el('h1','',cfg.customer?gallery.customer.nom:wsText('مساحات العملاء','Customer workspaces')));head.append(heading,actions);center.append(head);
  if(cfg.customer){const a=gallery.appearance;if(a){head.classList.add('cb-workspace-appearance-cover');head.style.backgroundColor=a.background;head.style.color=a.background_image?'#fff':backgroundInk(a.background);if(a.background_image)head.style.backgroundImage='linear-gradient(#0009,#000b),url("'+appearanceImageUrl(cfg.customer,a.background_image)+'")';}if(gallery.can_manage_appearance)actions.append(button(wsText('مظهر مساحة العميل','Workspace appearance'),workspaceAppearance,'cb-ws-link'));actions.append(link(wsText('كل العملاء','All customers'),'boards.php','cb-ws-link'));if(cfg.accountStatements)actions.append(link(wsText('كشف حساب العميل','Customer statement'),'account.php?customer='+Number(cfg.customer),'cb-ws-link'));if(gallery.can_create_project)actions.append(link(wsText('مشروع جديد','New project'),'/projet/card.php?action=create&socid='+Number(cfg.customer),'cb-ws-link'));}
- else if(gallery.can_create){actions.append(button(wsText('تفعيل مساحة لعميل','Enable customer workspace'),run(wsEnable),'cb-primary'));if(gallery.can_create_customer)actions.append(link(wsText('عميل جديد','New customer'),'/societe/card.php?action=create&type=c','cb-ws-link'));}
+ else if(gallery.can_create){actions.append(button(wsText('تفعيل لوحة عميل','Enable workspace'),run(wsEnable),'cb-primary'));if(gallery.can_create_customer)actions.append(link(wsText('عميل جديد','New customer'),'/societe/card.php?action=create&type=c','cb-ws-link'));}
+ addCustomerRecords(actions);
  if(cfg.customer)center.append(el('p','cb-hint',cfg.customer?wsText('كل مشروع بورد؛ داخله القوائم والمهام.','Each project has a board containing its lists and tasks.'):wsText('مساحات العملاء تجمع المشروعات. المفضلة والترتيب شخصيان؛ الأولوية مشتركة للفريق.','Customer workspaces group projects. Favorites and order are personal; priority is shared with the team.')));
  const view=workspaceView(),filters=el('div','cb-workspace-filters');
  if(!cfg.customer){
@@ -436,7 +470,8 @@ function renderCustomerSpaces(){
  closeListPopover(false);root.replaceChildren();const wrap=el('section','cb-customer-spaces'),head=el('header','cb-ws-heading'),title=el('div');
  title.append(el('h1','',cfg.customer?gallery.customer.nom:wsText('مساحات العملاء','Customer workspaces')),el('p','cb-hint',wsText('العميل يجمع المشروعات؛ العمل اليومي داخل بورد كل مشروع.','Customers group projects; daily work lives inside each project board.')));head.append(title);const actions=el('div','cb-ws-actions');actions.append(link(wsText('البوردز العامة','General boards'),'boards.php?view=general','cb-ws-link'));
  if(cfg.customer){actions.prepend(link(wsText('كل العملاء','All customers'),'boards.php','cb-ws-link'));if(cfg.accountStatements)actions.append(link(wsText('كشف حساب العميل','Customer statement'),'account.php?customer='+Number(cfg.customer),'cb-ws-link'));if(gallery.can_create_project)actions.append(link(wsText('مشروع جديد','New project'),'/projet/card.php?action=create&socid='+Number(cfg.customer),'cb-ws-link'));}
- else if(gallery.can_create){actions.append(button(wsText('تفعيل مساحة لعميل','Enable customer workspace'),run(wsEnable),'cb-primary'));if(gallery.can_create_customer)actions.append(link(wsText('عميل جديد','New customer'),'/societe/card.php?action=create&type=c','cb-ws-link'));}
+ else if(gallery.can_create){actions.append(button(wsText('تفعيل لوحة عميل','Enable workspace'),run(wsEnable),'cb-primary'));if(gallery.can_create_customer)actions.append(link(wsText('عميل جديد','New customer'),'/societe/card.php?action=create&type=c','cb-ws-link'));}
+ addCustomerRecords(actions);
  head.append(actions);wrap.append(head);const grid=el('div','cb-ws-grid');
  if(cfg.customer){const q=search.value.trim().toLocaleLowerCase();for(const p of gallery.projects.filter(p=>(p.title+' '+p.ref).toLocaleLowerCase().includes(q))){const card=el('article','cb-ws-project');accountCardSummary(card,cfg.customer,p.rowid);card.append(el('small','cb-ws-ref',p.ref),el('h2','',p.title));if(p.board){card.append(el('p','cb-hint',wsText('مهام مفتوحة: ','Open tasks: ')+p.open_tasks),link(Number(p.board.archived)?wsText('فتح البورد المؤرشف','Open archived board'):wsText('فتح بورد المشروع','Open project board'),'boards.php?id='+p.board.rowid,'cb-ws-open'));}else{card.append(el('p','cb-hint',wsText('لا يوجد بورد متاح لك لهذا المشروع.','No board is available to you for this project.')));if(gallery.can_create)card.append(button(wsText('إنشاء بورد المشروع','Create project board'),()=>wsCreateBoard(p),'cb-primary'));}grid.append(card);}}
  else for(const c of gallery.customers){const card=el('article','cb-ws-customer'),letter=el('span','cb-ws-initial',c.nom.slice(0,1)),name=link(c.nom,'boards.php?customer='+c.rowid,'cb-ws-name');accountCardSummary(card,c.rowid);card.append(letter,name,el('p','cb-hint',wsText('مشروعات: ','Projects: ')+c.projects+' · '+wsText('بوردز متاحة: ','Available boards: ')+c.boards),el('p','cb-hint',wsText('مهام مفتوحة: ','Open tasks: ')+c.open_tasks),link(wsText('فتح مساحة العميل','Open customer workspace'),'boards.php?customer='+c.rowid,'cb-ws-open'));grid.append(card);}
@@ -519,6 +554,11 @@ function renderSupplierWorkspaces(){
 }
 function updateWorkspaceTabs(){
  const active=cfg.mode==='suppliers'||state?.board?.supplier_context?'suppliers':cfg.customer||state?.board?.workspace_project||(!cfg.board&&cfg.mode==='boards'&&!sharedMode)?'customers':'general';
+ if(window.CPWorkspace){
+  const customer=cfg.recordsOnly?.rowid||gallery?.customer?.rowid||state?.board?.workspace_project?.fk_soc;
+  CPWorkspace.setCustomer(sharedMode?0:customer);
+  CPWorkspace.setCurrent(sharedMode?'shared':cfg.mode==='my'?'my':active);
+ }
  for(const a of document.querySelectorAll('.cb-ws-tabs [data-area]')){if(a.dataset.area===active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
 }
 if(cfg.workspaces||cfg.supplierWorkspaces){
@@ -592,11 +632,26 @@ function installBoardsSidebar(){
   for(const node of top.querySelectorAll(':scope > a,:scope > #cb-shared'))global.append(node);
   for(const node of top.querySelectorAll(':scope > #cb-theme,:scope > .cb-density,:scope > .cb-sound-tools'))preferences.append(node);
   const brand=global.querySelector('.cb-brand'),tabs=document.querySelector('.cb-ws-tabs');if(brand)brand.textContent=tr('Boards');if(tabs&&tabs.parentNode!==global)global.insertBefore(tabs,brand?.nextSibling||global.firstChild);
-  if(root.firstElementChild!==lastView){lastView=root.firstElementChild;actions.replaceChildren(...root.querySelectorAll('.cb-page-head > a,.cb-page-head > button,.cb-ws-actions > a,.cb-ws-actions > button,.cb-board-head > a,.cb-board-head > button,.cb-summary-head > a,.cb-summary-head > button'));}
+  if(root.firstElementChild!==lastView){lastView=root.firstElementChild;actions.replaceChildren(...root.querySelectorAll('.cb-page-head > a,.cb-page-head > button,.cb-ws-actions > a,.cb-ws-actions > button,.cb-board-head > a,.cb-board-head > button,.cb-summary-head > a,.cb-summary-head > button'));
+   if(window.CPWorkspace)for(const control of actions.children){
+    const href=control.getAttribute('href')||'';
+    const glyph=href.includes('account.php')?'wallet':href.includes('view=')?'columns':href.includes('action=create')?'plus':control.classList.contains('cb-primary')?'plus-circle':'chevron-circle-'+(cfg.lang==='ar'?'left':'right');
+    CPWorkspace.decorate(control,'action',glyph);
+   }
+  }
  }
  const observer=new MutationObserver(sync);observer.observe(root,{childList:true,subtree:true});observer.observe(top,{childList:true});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened&&!e.defaultPrevented&&!dialog.open&&!cardDialog.open&&!activeListPopover){e.preventDefault();setOpen(false,true);}});
  panel.addEventListener('click',e=>{if(small.matches&&e.target.closest('a'))setOpen(false,false);});small.addEventListener('change',()=>setOpen(false,false));setOpen(false,false);sync();
+ if(window.CPWorkspace){
+  CPWorkspace.mount(panel,heading,toggle,close,settings,global);
+  const themeButton=document.getElementById('cb-theme');
+  themeButton.textContent=wsText('تبديل المظهر','Switch theme');
+  CPWorkspace.decorate(themeButton,'theme','adjust');
+  panel.addEventListener('click',e=>{
+   if(small.matches && e.target.closest('#cb-shared,.cb-sidebar-actions button'))setOpen(false,false);
+  });
+ }
 }
 
 applyDensity();document.querySelector('.cb-top').append(densityPicker());

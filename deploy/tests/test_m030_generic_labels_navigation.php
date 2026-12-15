@@ -40,16 +40,17 @@ if (!preg_match("/'leftmenu'\s*=>\s*'export_documents'.*?'enabled'\s*=>\s*'0'/s"
     exit(1);
 }
 
-$board = m030_source('custom/chinaplanetcustomercenter/board.php');
-m030_assert_contains($board, '/chinaplanetcustomercenter/documents.php', 'Customer Documents route');
-m030_assert_contains($board, 'cpcc_portal_customer_document_count($db, $user, $socid)', 'Role-aware customer Documents count');
+$board = m030_source('custom/chinaplanetoperations/js/boards.js');
+$customerHome = m030_source('custom/chinaplanetcustomercenter/lib/customer_home.lib.php');
+m030_assert_contains($board, 'documents.php', 'Customer Documents route');
+m030_assert_contains($customerHome, 'cpcc_portal_customer_document_count($db, $user, $customer)', 'Role-aware customer Documents count');
 $portal = m030_source('custom/chinaplanetcustomercenter/lib/portal.lib.php');
 m030_assert_contains($portal, 'p.entity=', 'Document publication entity scope');
 m030_assert_contains($portal, 'p.fk_soc=', 'Document publication customer scope');
 m030_assert_contains($portal, 'p.customer_visible=1', 'Customer-visible document restriction');
-m030_assert_contains($board, 'الفواتير / Invoices', 'Generic customer invoice label');
-m030_assert_contains($board, 'المستندات / Documents', 'Generic customer document label');
-m030_assert_contains($board, 'التقارير / Reports', 'Generic customer report label');
+m030_assert_contains($board, "'الفواتير','Invoices'", 'Generic customer invoice label');
+m030_assert_contains($board, "'المستندات','Documents'", 'Generic customer document label');
+m030_assert_contains($board, "'التقارير','Reports'", 'Generic customer report label');
 m030_assert_not_contains($board, 'فواتير خدمات Vision', 'Legacy customer invoice label');
 m030_assert_not_contains($board, 'تقارير الخدمات', 'Legacy customer report label');
 

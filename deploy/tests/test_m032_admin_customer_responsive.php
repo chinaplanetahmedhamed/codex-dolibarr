@@ -21,7 +21,7 @@ function m032_assert($condition, $message)
 }
 
 $shell = m032_source('custom/chinaplanetcustomercenter/lib/admin_shell.lib.php');
-m032_assert(strpos($shell, 'Customer Center / مركز العملاء') !== false, 'admin navigation identifies the customer center');
+m032_assert(strpos($shell, 'Boards / اللوحات') !== false && strpos($shell, 'Customer Center / مركز العملاء') === false, 'admin navigation uses Boards for customers');
 m032_assert(strpos($shell, 'Reports / التقارير') !== false, 'admin navigation contains reports');
 m032_assert(strpos($shell, 'SOP Library / مكتبة الإجراءات') !== false, 'admin navigation contains SOP');
 m032_assert(strpos($shell, 'financial_portfolio.php') === false && strpos($shell, '/admin/operations.php') === false, 'retired destinations are absent on desktop and mobile');

@@ -33,9 +33,10 @@ foreach ([true, false] as $boards) {
         cpcc_admin_shell_navigation('tasks', ['socid'=>42,'projectid'=>7]);
         $nav = ob_get_clean();
         $path = $boards ? 'boards.php' : 'board.php';
-        checkM148(substr_count($nav, '/tasks/'.$path.'?socid=42&amp;projectid=7') === 1, 'Task route or context lost');
+        checkM148(substr_count($nav, '/tasks/'.$path.($boards ? '?customer=42' : '?socid=42&amp;projectid=7')) === 1, 'Task route or context lost');
         checkM148(strpos($nav, 'aria-current="page"') !== false, 'Current task section missing');
-        foreach (['/chinaplanetcustomercenter/board.php','/chinaplanetlogistics/index.php'] as $link) {
+        checkM148(strpos($nav, '/chinaplanetcustomercenter/board.php') === false, 'Retired staff home');
+        foreach (['/chinaplanetcustomercenter/admin_dashboard.php','/chinaplanetlogistics/index.php'] as $link) {
             checkM148((strpos($nav, $link) !== false) === $admin, 'Incorrect navigation visibility: '.$link);
         }
         checkM148((strpos($nav, 'action=create') !== false) === $admin, 'Shipment shortcut leaked or missing');
