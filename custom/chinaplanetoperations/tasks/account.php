@@ -9,6 +9,24 @@ try {
     $service=cpo_account_service($db,$user,$conf);$customer=GETPOSTINT('customer');$project=GETPOSTINT('project');$task=GETPOSTINT('task');
     header('Cache-Control: private, no-store');
     $statement=$service->statement($customer,$project,$task);
+    if (GETPOSTINT('finance_candidates') > 0) {
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            if (!CustomerFinanceLink::enabled($conf) || !$statement['permissions']['post']
+                || (empty($user->admin) && (!$user->hasRight('facture','lire') || !$user->hasRight('banque','lire')))) {
+                throw new RuntimeException('Payment lookup unavailable.',403);
+            }
+            $entry = null;
+            foreach ($statement['rows'] as $row) if ($row['id'] === GETPOSTINT('finance_candidates')) $entry = $row;
+            if (!$entry || $entry['partial']) throw new RuntimeException('Choose the complete posted entry.',403);
+            $finance = new CustomerFinanceLink($db, (int)$conf->entity, $conf->currency ?? 'USD');
+            echo json_encode(['ok'=>true,'payments'=>$finance->paymentCandidates($customer,$entry)], JSON_THROW_ON_ERROR);
+        } catch (Throwable $error) {
+            http_response_code($error->getCode()===403?403:503);
+            echo json_encode(['ok'=>false]);
+        }
+        $db->close();exit;
+    }
     if(GETPOSTINT('audit')===1){$events=$service->auditTrail($customer,$project,$task);echo '<!doctype html><meta charset="utf-8"><title>Account audit</title><h1>Account audit history — latest 200 events</h1>';foreach($events as $event){echo '<details><summary>'.htmlspecialchars($event['date_creation'].' · '.$event['action'].' · User #'.$event['fk_user'].' · Entry #'.$event['fk_entry'].' · '.$event['reason'],ENT_QUOTES,'UTF-8').'</summary><pre>'.htmlspecialchars(json_encode(json_decode($event['detail_json'],true),JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE),ENT_QUOTES,'UTF-8').'</pre></details>';}$db->close();exit;}
     $format=GETPOST('format','alpha');
     if($format){if(!$statement['permissions']['export'])throw new RuntimeException('Finance export access denied.',403);}
@@ -23,6 +41,9 @@ try {
             $finance = new CustomerFinanceLink($db, (int)$conf->entity, $conf->currency ?? 'USD');
             $financeLink = [
                 'reviewed'=>$finance->reviewedVersions($customer),
+                'states'=>$finance->reviewStates($customer,$statement['rows']),
+                'customer_enabled'=>!empty($conf->global->CPCC_BOARD_CASH_CUSTOMER_ENABLED),
+                'payment_lookup'=>!empty($user->admin) || ($user->hasRight('facture','lire') && $user->hasRight('banque','lire')),
                 'url'=>dol_buildpath('/chinaplanetcustomercenter/balance.php', 1).'?view=board_cash&socid='.$customer.($project ? '&projectid='.$project : ''),
             ];
         } catch (RuntimeException $error) {

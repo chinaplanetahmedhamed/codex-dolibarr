@@ -149,7 +149,7 @@ function accountDocuments(c){
     const heading=t('Reference','المرجع'), total=t('Total','الإجمالي'),paid=t('Paid','المسدد'),due=t('Remaining','المتبقي'),
         amount=t('Amount','المبلغ'),date=t('Date','التاريخ');
     const cols={invoices:[heading,t('Order','الطلبية'),total,paid,due],orders:[heading,t('Invoice','الفاتورة'),total,paid,due],
-        payments:[heading,date,t('Applied to','المستند'),amount],cash:[heading,date,t('Movement','الحركة'),amount]};
+        payments:[heading,date,t('Applied to','المستند'),amount],cash:[heading,date,t('Movement','الحركة'),amount,t('Finance review','المراجعة المالية')]};
     const byOrder=new Map();
     for(const inv of c.invoices)for(const key of inv.orders){
         if(!byOrder.has(key))byOrder.set(key,[]);
@@ -162,7 +162,8 @@ function accountDocuments(c){
         if(key==='payments')return [ref(r.ref),ref(r.date),detail(r.invoice,r.document)+(r.deposit?small(t('Deposit','دفعة مقدمة')):''),sum];
         if(key==='cash')return [ref(r.ref),ref(r.date),
             (r.direction==='received'?t('Received','وارد'):t('Paid for customer','مدفوع للعميل أو لحسابه'))+
-            (r.reversal?small(t('Reversal','قيد عكسي')):r.reversed?small(t('Reversed','تم عكسه')):''),sum];
+            (r.reversal?small(t('Reversal','قيد عكسي')):r.reversed?small(t('Reversed','تم عكسه')):''),sum,
+            ({approved:t('Approved for statement','معتمد للكشف'),pending:t('Pending review','بانتظار المراجعة'),recheck:t('Evidence needs recheck','الإثبات يحتاج مراجعة'),excluded:t('Excluded','مستبعد'),disabled:t('Review disabled','المراجعة معطلة')})[r.review_state]||t('Status unavailable','الحالة غير متاحة')].map((cell,i)=>i===4&&data.links.statement&&Number.isSafeInteger(r.entry_id)&&r.entry_id>0&&['pending','approved','recheck'].includes(r.review_state)?cell+' '+ '<a href="'+url('statement',{customer:c.id,view:'ledger'})+'#review-'+r.entry_id+'">'+t('Open entry','فتح الحركة')+'</a>':cell);
         const bill=key==='invoices';
         const first=bill?detail(r.id,r.ref)+small([r.date?.slice(0,10),r.project].filter(Boolean).map(ref).join(' · ')):
             ref(r.ref)+(r.review?small(review):'');
@@ -184,7 +185,7 @@ function accountDocuments(c){
                 '<div role="cell"><span class="fc-cell-label" aria-hidden="true">'+cols[key][i]+'</span><div>'+html+'</div></div>').join('')+'</div>';
         }).filter(Boolean);
         const note=key==='payments'?t('Each row shows the portion of a payment applied to one document.','كل سطر يوضح الجزء المخصّص من الدفعة لمستند واحد.'):
-            key==='cash'?t('A receipt may also appear above. These movements do not increase the invoice balance.','قد يظهر نفس الإيصال في الدفعات أعلاه. هذه الحركات لا تزيد المتبقي على الفواتير.'):'';
+            key==='cash'?t('Posted ledger entries include pending and approved movements. They do not increase invoice balances; customer publication is controlled separately.','يتضمن السجل الحركات المعلقة والمعتمدة. لا تزيد المتبقي على الفواتير؛ والنشر للعميل له إعداد مستقل.'):'';
         const blank=keyword||ledgerCurrency?t('No matching records.','لا توجد نتائج مطابقة.'):key==='orders'?t('No confirmed orders.','لا توجد طلبيات مؤكدة.'):t('No records.','لا توجد حركات.');
         return head+' <small>'+rows.length+'</small></h2>'+(note?'<p>'+note+'</p>':'')+(rows.length?
             '<div role="table" aria-label="'+name+'"><div role="row" class="fc-doc fc-doc-heading">'+cols[key].map(title=>'<div role="columnheader">'+title+'</div>').join('')+

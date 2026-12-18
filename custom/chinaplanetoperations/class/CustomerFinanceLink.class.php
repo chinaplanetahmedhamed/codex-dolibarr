@@ -103,6 +103,47 @@ class CustomerFinanceLink
         return $versions;
     }
 
+    /** Staff-only status for already scoped posted ledger rows. No source reference is exposed. */
+    public function reviewStates(int $customer, array $entries): array
+    {
+        $linked = $this->reviewedVersions($customer);
+        $visible = array_fill_keys(array_column($this->rows($customer), 'id'), true);
+        $states = [];
+        foreach ($entries as $entry) {
+            $id = (int)$entry['id'];
+            $states[$id] = !empty($entry['reversed']) || !empty($entry['reversal_of']) ? 'excluded'
+                : (isset($visible[$id]) ? 'approved'
+                : (isset($linked[$id]) ? 'recheck' : 'pending'));
+        }
+        return $states;
+    }
+
+    /** Caller must authorize finance posting, native read rights and complete ledger scope. */
+    public function paymentCandidates(int $customer, array $entry): array
+    {
+        $payload = $entry['payload'];
+        if ($entry['status'] !== 'posted' || !empty($entry['partial']) || !empty($entry['reversed'])
+            || !empty($entry['reversal_of']) || $payload['direction'] !== 'received') return [];
+        $prefix = MAIN_DB_PREFIX;
+        $date = $this->quoted($payload['date']);
+        $result = $this->query("SELECT DISTINCT p.rowid,p.ref FROM {$prefix}paiement p
+            JOIN {$prefix}paiement_facture pf ON pf.fk_paiement=p.rowid
+            JOIN {$prefix}facture f ON f.rowid=pf.fk_facture
+            WHERE p.entity=".$this->entity." AND f.entity=".$this->entity." AND f.fk_soc=".$customer."
+            AND SUBSTR(p.datep,1,10)=".$date." ORDER BY p.rowid");
+        $candidates = [];
+        while ($row = $this->db->fetch_object($result)) {
+            $id = (int)$row->rowid;
+            $source = 'payment:'.$id;
+            if (!$this->nativeReceiptMatches($source, $customer, $payload)) continue;
+            $used = $this->query('SELECT fk_entry FROM '.$this->table().' WHERE entity='.$this->entity
+                .' AND active_key='.$this->quoted($source).' AND fk_entry<>'.(int)$entry['id']);
+            if ($this->db->fetch_object($used)) continue;
+            $candidates[] = ['id'=>$id, 'ref'=>(string)$row->ref];
+        }
+        return $candidates;
+    }
+
     /** Customer-safe rows. The caller resolves customer/project scope before rendering or exporting. */
     public function rows(int $customer, int $project = 0, ?CustomerAccountPolicy $staff = null): array
     {

@@ -189,3 +189,11 @@
  #cpo-account #board-expense :is(input,select) { scroll-margin:70px }
  #cpo-account #board-expense :is(input,select) { font-size:16px; width:100%; box-sizing:border-box }
 }
+
+/* Receipt review uses the existing account palette and responsive modal. */
+#cpo-account #finance-review [hidden]{display:none!important}
+#cpo-account #finance-review label.finance-attestation{display:flex;align-items:flex-start;gap:10px}
+#cpo-account #finance-review .finance-attestation input{width:auto;min-height:0;margin:5px 0;flex:none}
+#cpo-account #finance-review-status:not(:empty){padding:10px;border:1px solid var(--account-line);border-radius:8px;overflow-wrap:anywhere}
+#cpo-account .account-finance-state{font-weight:600}
+#cpo-account #finance-review button:disabled{opacity:.55;cursor:not-allowed}

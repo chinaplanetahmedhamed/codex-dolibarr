@@ -12,6 +12,17 @@ $db = new M146Db();
 $user = new M146Actor();
 $user->denied = ['chinaplanetoperations.account_edit','chinaplanetoperations.account_post','chinaplanetoperations.account_reallocate'];
 if (in_array($case,['expense','unassigned'],true)) $user->denied = ['chinaplanetoperations.account_post'];
+if (in_array($case,['finance','finance-approved'],true)) {
+    $user->denied=[];
+    $db->entry(4,'received',5000);
+    $conf->global->CPCC_BOARD_CASH_CUSTOMER_ENABLED=1;
+    if ($case==='finance-approved') {
+        $db->pdo->exec("INSERT INTO demo_bank VALUES(98,51,5000);
+            INSERT INTO demo_paiement VALUES(80,1,'QA-NATIVE','2026-12-10',1,98);
+            INSERT INTO demo_paiement_facture VALUES(30,80,100,5000,NULL,0);
+            INSERT INTO demo_cpo_account_finance_link VALUES(1,7,4,1,'payment:80','payment:80')");
+    }
+}
 if ($case === 'denied') $user->denied[] = 'banque.lire';
 if ($case === 'noexport') $user->denied[] = 'chinaplanetoperations.account_export';
 if ($case === 'external') $user->socid = 7;

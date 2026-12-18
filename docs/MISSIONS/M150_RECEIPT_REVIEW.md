@@ -1,0 +1,10 @@
+# M150 — Receipt review and Financial Center status
+Owner Ahmed Hamed; implementation Codex; 2026-12-19 Asia/Shanghai.
+Local isolated branch only; no hosted ERP data or settings changes.
+Existing Operations ledger owns cash, allocations and audit. CustomerFinanceLink owns approval and reviewed projection; Customer Center owns staff Financial Center and customer display. No extra bank, invoice, cash or GL transaction, no schema or FX change. Native payment matching and unique proof reference rules unchanged. Without evidence leave posted movement pending. Staff proof reference is an attestation of independently reviewed evidence, not evidence verification by software. Publication settings remain unchanged. Only authorized staff may select existing native receipts, with entity/customer/amount/date/currency/bank checks and existing rights. Public projections unchanged. Rollback source only, preserving financial and review records. Acceptance: isolated 5000 USD posting, pending without evidence, failed invalid reference, eligible native selection and approval, duplicate prevention, withdrawal, rights and AR/EN UI.
+
+## Local verification
+- CLI in-memory SQLite: M150 receipt cycle (5000 USD, no evidence, invalid reference, existing matching native payment, permission denial, idempotent approval, duplicate candidate exclusion, Financial Center state, evidence invalidation, withdrawal and unchanged cash), M147 account and Board persistence, M144 customer home (37 checks) passed.
+- Changed PHP syntax, JavaScript syntax and diff whitespace checks passed. Chrome Playwright test prepared for AR/EN desktop and phone, but launch failed with SIGABRT/EPERM before any page opened; visual/interaction acceptance still pending.
+- Existing proof reference mechanism checks format/uniqueness and relies on staff evidence verification; no invented proof or new source record. No changes to customer publication toggle or live/staging data. Separate worktree from active M149 edits, integration pending.
+- Shared DESIGN.md unavailable in baseline; reused existing component styling, no new design system.
