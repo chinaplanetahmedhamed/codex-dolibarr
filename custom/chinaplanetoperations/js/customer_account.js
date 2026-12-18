@@ -1,8 +1,12 @@
 /* Manual operational account: server owns all calculations, scope and posting. */
 (()=>{'use strict';const boot=JSON.parse(document.getElementById('account-config').textContent),s=boot.statement,c=boot.config,root=document.getElementById('cpo-account');const ar=c.lang==='ar',t=(en,arabic)=>ar?arabic:en;const h=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));const money=v=>{let n=BigInt(v||0),neg=n<0n;if(neg)n=-n;return(neg?'−':'')+(n/100n).toLocaleString('en-US')+'.'+String(n%100n).padStart(2,'0')};let pending=null;const storageKey=`cpo-account-command:${c.entity}:${c.user}:${c.customer}`;try{pending=JSON.parse(sessionStorage.getItem(storageKey))}catch{}let busy=false;
-function message(v){document.getElementById('account-message').textContent=v;}
+function message(v){document.getElementById('account-message').textContent=v;const status=document.querySelector('#finance-review-status');if(status)status.textContent=v;}
 const query=new URLSearchParams({customer:c.customer,project:c.project||0,task:c.task||0});const title=c.task?t('Card account','حساب البطاقة'):c.project?t('Project statement','كشف المشروع'):t('Customer board ledger','دفتر حركات العميل');
-function details(r){const p=r.payload;return `<div class="account-entry"><header><h3>${h(p.description)}</h3><strong>${p.direction==='received'?'+':'−'}${money(r.scoped_base_minor)} USD</strong></header><p>${h(p.date)} · ${h(p.reference||'—')} ${p.kind==='refund'?' · '+t('Customer refund','رد مبلغ للعميل'):''} ${r.reversal_of?' · '+t('Reversal of','عكس القيد')+' #'+r.reversal_of:''}${r.reversed?' · '+t('Reversed','تم عكسه'):''}</p><details class="account-record-detail" ${c.print?'open':''}><summary>${t('Details','التفاصيل')}</summary><dl><dt>${t('Scoped original','المبلغ المخصص')}</dt><dd>${money(r.scoped_original_minor)} ${h(p.currency)}</dd><dt>${r.partial?t('Visible allocation amount','المبلغ المخصص الظاهر'):t('Source original amount','أصل العملية')}</dt><dd>${h(p.amount)} ${h(p.currency)}</dd><dt>${t('Locked FX','سعر الصرف المثبت')}</dt><dd>1 ${h(p.currency)} = ${h(p.rate)} USD</dd><dt>${t('Rate date / source','تاريخ ومصدر السعر')}</dt><dd>${h(p.rate_date)} · ${h(p.rate_source)}</dd><dt>${t('Rounding adjustment (cents)','فرق التقريب بالسنت')}</dt><dd>${h(r.rounding_minor)}</dd><dt>${t('Statement running balance USD','الرصيد الجاري للكشف بالدولار')}</dt><dd>${money(r.running_minor||0)}</dd>${s.columns.map(col=>`<dt>${h(col.label)}</dt><dd>${h(p.custom?.[col.rowid]||'—')}</dd>`).join('')}</dl></details><details><summary>${t('Allocations','التخصيصات')}</summary>${r.allocations.map(l=>`<p>${l.project?t('Project','مشروع')+' #'+l.project:t('Customer unallocated','غير مخصص للعميل')}${l.task?' / '+t('Card','بطاقة')+' #'+l.task:''}: ${money(l.original_minor)} ${h(p.currency)} / ${money(l.base_minor)} USD</p>`).join('')}</details><div class="account-print-allocations">${r.allocations.map(l=>`<p>${l.project?'Project #'+l.project:'Customer unallocated'}${l.task?' / Card #'+l.task:''}: ${money(l.original_minor)} ${h(p.currency)} / ${money(l.base_minor)} USD</p>`).join('')}</div>${!c.print&&!r.reversal_of&&!r.partial?`<div class="account-actions">${s.permissions.reallocate&&!r.reversed?`<button data-reallocate="${r.id}">${t('Reallocate','إعادة التخصيص')}</button>`:''}${s.permissions.post&&c.finance_link?.url&&!r.reversed?`<button data-review-finance="${r.id}">${c.finance_link.reviewed[r.id]===r.version?t('Finance review','مراجعة المالية'):t('Review for Finance','مراجعة للنشر في المالية')}</button>`:''}${s.permissions.post?`${r.reversed?'':`<button data-correct="${r.id}">${t('Edit / Correct','تعديل / تصحيح')}</button>`}<button data-cancel-entry="${r.id}">${r.reversed?t('Cancel legacy reversal pair','إلغاء القيد وعكسه السابق'):t('Cancel entry','إلغاء القيد')}</button>`:''}</div>`:''}${r.partial?`<small>${t('Partial allocation view. Review the complete customer statement to change this entry.','عرض تخصيص جزئي. افتح كشف العميل الكامل لتعديل القيد.')}</small>`:''}</div>`;}
+function financeState(r){const state=c.finance_link?.states?.[r.id];return ({
+ approved:t('Approved for statement','معتمد للكشف'),pending:t('Pending finance review','بانتظار المراجعة المالية'),
+ recheck:t('Evidence needs recheck','الإثبات يحتاج مراجعة'),excluded:t('Excluded from publication','مستبعد من النشر')
+})[state]||t('Review status unavailable','حالة المراجعة غير متاحة');}
+function details(r){const p=r.payload;return `<div class="account-entry"><header><h3>${h(p.description)}</h3><strong>${p.direction==='received'?'+':'−'}${money(r.scoped_base_minor)} USD</strong></header><p>${h(p.date)} · ${h(p.reference||'—')} ${p.kind==='refund'?' · '+t('Customer refund','رد مبلغ للعميل'):''} ${r.reversal_of?' · '+t('Reversal of','عكس القيد')+' #'+r.reversal_of:''}${r.reversed?' · '+t('Reversed','تم عكسه'):''}</p>${!c.print&&c.finance_link?.url?`<p class="account-finance-state">${h(financeState(r))}</p>`:``}<details class="account-record-detail" ${c.print?'open':''}><summary>${t('Details','التفاصيل')}</summary><dl><dt>${t('Scoped original','المبلغ المخصص')}</dt><dd>${money(r.scoped_original_minor)} ${h(p.currency)}</dd><dt>${r.partial?t('Visible allocation amount','المبلغ المخصص الظاهر'):t('Source original amount','أصل العملية')}</dt><dd>${h(p.amount)} ${h(p.currency)}</dd><dt>${t('Locked FX','سعر الصرف المثبت')}</dt><dd>1 ${h(p.currency)} = ${h(p.rate)} USD</dd><dt>${t('Rate date / source','تاريخ ومصدر السعر')}</dt><dd>${h(p.rate_date)} · ${h(p.rate_source)}</dd><dt>${t('Rounding adjustment (cents)','فرق التقريب بالسنت')}</dt><dd>${h(r.rounding_minor)}</dd><dt>${t('Statement running balance USD','الرصيد الجاري للكشف بالدولار')}</dt><dd>${money(r.running_minor||0)}</dd>${s.columns.map(col=>`<dt>${h(col.label)}</dt><dd>${h(p.custom?.[col.rowid]||'—')}</dd>`).join('')}</dl></details><details><summary>${t('Allocations','التخصيصات')}</summary>${r.allocations.map(l=>`<p>${l.project?t('Project','مشروع')+' #'+l.project:t('Customer unallocated','غير مخصص للعميل')}${l.task?' / '+t('Card','بطاقة')+' #'+l.task:''}: ${money(l.original_minor)} ${h(p.currency)} / ${money(l.base_minor)} USD</p>`).join('')}</details><div class="account-print-allocations">${r.allocations.map(l=>`<p>${l.project?'Project #'+l.project:'Customer unallocated'}${l.task?' / Card #'+l.task:''}: ${money(l.original_minor)} ${h(p.currency)} / ${money(l.base_minor)} USD</p>`).join('')}</div>${!c.print&&!r.reversal_of&&!r.partial?`<div class="account-actions">${s.permissions.reallocate&&!r.reversed?`<button data-reallocate="${r.id}">${t('Reallocate','إعادة التخصيص')}</button>`:''}${s.permissions.post&&c.finance_link?.url&&!r.reversed?`<button data-review-finance="${r.id}">${c.finance_link.reviewed[r.id]===r.version?t('Finance review','مراجعة المالية'):t('Review for Finance','مراجعة للنشر في المالية')}</button>`:''}${s.permissions.post?`${r.reversed?'':`<button data-correct="${r.id}">${t('Edit / Correct','تعديل / تصحيح')}</button>`}<button data-cancel-entry="${r.id}">${r.reversed?t('Cancel legacy reversal pair','إلغاء القيد وعكسه السابق'):t('Cancel entry','إلغاء القيد')}</button>`:''}</div>`:''}${r.partial?`<small>${t('Partial allocation view. Review the complete customer statement to change this entry.','عرض تخصيص جزئي. افتح كشف العميل الكامل لتعديل القيد.')}</small>`:''}</div>`;}
 root.innerHTML=`<header class="account-top"><a href="boards.php">◉ China Planet · ${t('Boards','البوردز')}</a><span>${t('Internal finance · Manual ledger','مالية داخلية · سجل يدوي')}</span></header><nav class="account-path"><a href="account.php?customer=${c.customer}">${h(s.customer.nom)}</a>${c.project?' / '+t('Project','مشروع')+' #'+c.project:''}${c.task?' / '+t('Card','بطاقة')+' #'+c.task:''}</nav><section class="account-heading"><h1>${title}</h1><p>${h(s.customer.nom)} · ${s.order_balances?t('Confirmed orders and posted cash movements','الطلبيات المؤكدة والحركات النقدية المرحّلة'):t('Posted cash movements only · Base USD','حركات الأموال المرحلة فقط · العملة الأساسية USD')}</p></section><div class="account-note">${t('Customer paid minus paid for customer = cash balance. Drafts do not affect balances.','دفع العميل ناقص المدفوع عنه يساوي الرصيد النقدي. المسودات لا تؤثر في الرصيد.')}</div><section class="account-totals"><div><span>${t('Cash balance','الرصيد النقدي')}</span><strong>${money(s.balance_minor)} USD</strong></div><div><span>${t('Received','المستلم')}</span><strong class="received">${money(s.received_minor)} USD</strong></div><div><span>${t('Paid for customer','المدفوع عن العميل')}</span><strong class="spent">${money(s.spent_minor)} USD</strong></div>${!c.project?`<div><span>${t('Unallocated funds','الأموال غير المخصصة')}</span><strong>${money(s.unallocated_minor)} USD</strong></div>`:''}</section><p class="account-original">${t('Net original-currency movements','صافي الحركات بالعملة الأصلية')}: ${Object.entries(s.original_balances).map(([cur,v])=>money(v)+' '+h(cur)).join(' · ')||'—'}</p><div class="account-actions screen-only">${!c.print&&s.permissions.edit?`<button id="add-record">${t('Other entries & splits','حركات أخرى وتقسيم المبالغ')}</button><button id="add-column">+ ${t('Text column','عمود نصي')}</button>`:''}${!c.print&&s.permissions.export?`<a class="account-button" href="account.php?${query}&format=xlsx">Excel XLSX</a><a class="account-button" href="account.php?${query}&format=print">${t('Print / Save PDF','طباعة / حفظ PDF')}</a>`:''}${!c.print&&c.finance_link?.url?`<a class="account-button" href="${h(c.finance_link.url)}">${t('Review transactions','مراجعة الحركات')}</a>`:''}${!c.print&&pending?`<button id="retry-save">${t('Retry previous save','إعادة محاولة الحفظ السابق')}</button>`:''}${c.print?`<button onclick="window.print()">${t('Print / Save PDF','طباعة / حفظ PDF')}</button>`:''}</div><div id="account-view-controls" class="screen-only"></div><div id="account-presentation"></div>${!c.print?`<section class="account-drafts screen-only"><h2>${t('Drafts — excluded from balances','المسودات — خارج الرصيد')}</h2>${s.drafts.map(r=>`<article id="draft-${Number(r.id)}"><b>${h(r.payload.description)}</b><span>${h(r.payload.amount)} ${h(r.payload.currency)}</span>${!r.partial&&s.permissions.edit?`<button data-edit="${r.id}">${t('Edit draft','تعديل المسودة')}</button>`:''}${!r.partial&&s.permissions.post?`<button data-post="${r.id}">${t('Post','ترحيل')}</button><button data-cancel-entry="${r.id}">${t('Cancel draft','إلغاء المسودة')}</button>`:''}</article>`).join('')||`<p>${t('No drafts.','لا توجد مسودات.')}</p>`}</section>`:''}<footer class="account-note">${!c.print?`<a href="account.php?${query}&audit=1">${t('Audit history','سجل المراجعة')}</a><br>`:''}${t('Positive = customer funds held; negative = funds to replenish. FX is USD per original unit, half-up per entry to cents. Historical rates stay fixed. Allocation changes move attribution without moving cash.','الموجب أموال متاحة للعميل والسالب أموال تحتاج للتغطية. سعر الصرف دولار لكل وحدة من العملة الأصلية مع التقريب للسنت. السعر التاريخي ثابت وإعادة التخصيص لا تحرك النقد.')}</footer>`;
 
 const views=CPOAccountPresentations;let selected=s.rows[0]?.id||0,mode=views.normalize(c.view);const viewKey=`cpo-account-view:${c.entity}:${c.user}`;
@@ -96,6 +100,8 @@ installOrderBalances(s.order_balances, c.order_labels);
 renderPresentation();
 
 const dialog=document.createElement('dialog');dialog.id='account-editor';root.append(dialog);
+const financeToastKey=storageKey+':finance-result';
+try{const result=sessionStorage.getItem(financeToastKey);if(result){sessionStorage.removeItem(financeToastKey);message(result==='published'?t('Movement approved for statement.','تم اعتماد الحركة للكشف.'):t('Movement withdrawn from statement.','تم سحب الحركة من الكشف.'));}}catch{}
 function uuid(){return crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(24)),v=>v.toString(16).padStart(2,'0')).join('');}
 async function send(action,data,request=uuid()){
  if(busy)return;if(pending&&request!==pending.request){message(t('Retry the previous save before starting another command.','أعد محاولة الحفظ السابق قبل تنفيذ أمر جديد.'));return;}busy=true;const command={action,data,request};pending=command;try{sessionStorage.setItem(storageKey,JSON.stringify(command))}catch{}root.querySelectorAll('button').forEach(b=>b.disabled=true);message(t('Saving…','جارٍ الحفظ…'));
@@ -103,7 +109,9 @@ async function send(action,data,request=uuid()){
  if(action==='save'&&!data.id&&data.direction==='spent'&&Number(result.data?.id)>0){
   history.replaceState(history.state,'',location.pathname+location.search+'#draft-'+Number(result.data.id));
  }
- location.reload();}catch(e){message(e.message+' '+t('If the connection failed, retry the previous save before adding another record.','عند تعذر الاتصال أعد محاولة الحفظ السابق قبل إضافة قيد آخر.'));root.querySelectorAll('button').forEach(b=>b.disabled=false);if(pending&&!document.getElementById('retry-save')){const b=document.createElement('button');b.id='retry-save';b.textContent=t('Retry previous save','إعادة محاولة الحفظ السابق');b.onclick=()=>send(pending.action,pending.data,pending.request);root.prepend(b);}}finally{busy=false;}
+ if(['publish_finance','withdraw_finance'].includes(action)){if(location.hash.startsWith('#review-'))history.replaceState(history.state,'',location.pathname+location.search);try{sessionStorage.setItem(financeToastKey,action==='publish_finance'?'published':'withdrawn')}catch{}}
+ location.reload();}catch(e){message(e.message+(pending?' '+t('If the connection failed, retry the previous save before adding another record.','عند تعذر الاتصال أعد محاولة الحفظ السابق قبل إضافة قيد آخر.'):''));
+root.querySelectorAll('button').forEach(b=>b.disabled=false);if(pending&&dialog.open&&dialog.querySelector('#finance-review'))dialog.close();if(pending&&!document.getElementById('retry-save')){const b=document.createElement('button');b.id='retry-save';b.textContent=t('Retry previous save','إعادة محاولة الحفظ السابق');b.onclick=()=>send(pending.action,pending.data,pending.request);root.prepend(b);}}finally{busy=false;}
 }
 function current(id){return [...s.rows,...s.drafts].find(r=>r.id===Number(id));}
 const projectOptions=id=>`<option value="0">${t('Customer unallocated','غير مخصص')}</option>`+c.options.projects.map(p=>`<option value="${p.rowid}" ${Number(id)===Number(p.rowid)?'selected':''}>${h(p.ref+' · '+p.title)}</option>`).join('');
@@ -178,22 +186,54 @@ function edit(id=0,mode='save'){
  f.onsubmit=e=>{e.preventDefault();const allocations=[...dialog.querySelectorAll('.allocation-line')].map(l=>({amount:l.querySelector('[name=line-amount]').value,project:Number(l.querySelector('[name=line-project]').value),task:Number(l.querySelector('[name=line-task]').value)}));let data={id:r?.id||0,version:r?.version||0,allocations};if(mode!=='save')data.reason=f.elements.reason.value;if(mode!=='reallocate'){for(const k of ['date','direction','description','amount','currency','rate','rate_date','rate_source','reference'])data[k]=f.elements[k].value;if(data.direction==='refund'){data.direction='spent';data.kind='refund';}data.custom={};s.columns.forEach(col=>data.custom[col.rowid]=f.elements['custom-'+col.rowid].value);}send(mode,data);};dialog.showModal();
 }
 function reviewFinance(r) {
- const reviewed=c.finance_link.reviewed[r.id]===r.version;
- dialog.innerHTML=`<form><h2>${t('Review movement for Financial Center','مراجعة الحركة للمركز المالي')}</h2>
- <p>${h(r.payload.amount)} ${h(r.payload.currency)} · ${h(r.payload.date)}</p>
- <p>${t('Use payment:ID for a Dolibarr customer payment. Use proof:REFERENCE for a movement verified against independent evidence. Check for an existing payment first.','استخدم payment:ID لدفعة العميل في Dolibarr. استخدم proof:REFERENCE لحركة مثبتة بمستند مستقل. تحقق أولًا من عدم وجود دفعة مسجلة.')}</p>
- <label>${t('Payment ID or proof reference','معرّف الدفعة أو مرجع الإثبات')}<input name="source" maxlength="160"></label>
- <label>${t('Review reason','سبب المراجعة')}<input name="reason" required maxlength="500"></label>
- <div class="account-actions"><button type="button">${t('Go back','رجوع')}</button><button class="primary" type="submit" value="publish_finance">${t('Approve for statement','اعتماد للكشف')}</button>
+ if(pending){message(t('Retry the previous save first.','أعد محاولة الحفظ السابق أولاً.'));return;}
+ const reviewed=c.finance_link.reviewed[r.id]===r.version, receipt=r.payload.direction==='received';
+ const lookup=receipt&&c.finance_link.payment_lookup;
+ dialog.innerHTML=`<form id="finance-review"><h2>${t('Review movement for Financial Center','مراجعة الحركة للمركز المالي')}</h2>
+ <p><strong>${h(s.customer.nom)} · ${h(r.payload.amount)} ${h(r.payload.currency)}</strong> · ${h(r.payload.date)}</p>
+ <p>${h(financeState(r))}</p>
+ ${!c.finance_link.customer_enabled?`<p>${t('Customer publication is disabled in settings. Approval does not enable it.','النشر للعميل معطل في الإعدادات؛ الاعتماد لا يفعّله.')}</p>`:''}
+ <label>${t('Evidence source','مصدر الإثبات')}<select name="kind"><option value="">${t('No evidence — keep pending','بدون إثبات — تظل معلقة')}</option>
+ ${lookup?`<option value="payment">${t('Existing customer payment','دفعة عميل مسجلة')}</option>`:''}
+ <option value="proof">${t('Independently verified evidence','إثبات مستقل تمت مراجعته')}</option></select></label>
+ <div id="finance-payment" hidden><label>${t('Matching recorded payment','الدفعة المسجلة المطابقة')}<select name="payment"><option value="">${t('Select a payment','اختر دفعة')}</option></select></label><p id="finance-candidates-note" role="status"></p></div>
+ <div id="finance-proof" hidden><label>${t('Unique evidence reference (without prefix)','مرجع الإثبات الفريد (بدون بادئة)')}<input name="proof" maxlength="121" autocomplete="off"></label><label class="finance-attestation"><input type="checkbox" name="attest"> ${t('I reviewed independent evidence and checked for an existing payment.','راجعت إثباتاً مستقلاً وتحققت من عدم وجود دفعة مسجلة.')}</label></div>
+ <label>${t('Review reason','سبب المراجعة')}<input name="reason" maxlength="500"></label>
+ <p id="finance-review-status" role="status" aria-live="polite"></p>
+ <div class="account-actions"><button type="button" id="finance-back">${reviewed?t('Close','إغلاق'):t('Close / keep pending','إغلاق / إبقاء الحركة معلقة')}</button><button class="primary" type="submit" value="publish_finance" disabled>${t('Approve for statement','اعتماد للكشف')}</button>
  ${reviewed?`<button type="submit" value="withdraw_finance">${t('Withdraw from statement','سحب من الكشف')}</button>`:''}</div></form>`;
- const form=dialog.querySelector('form');
- form.querySelector('button[type="button"]').onclick=()=>dialog.close();
+ const form=dialog.querySelector('form'), fields=form.elements, approve=form.querySelector('[value=publish_finance]');
+ const note=form.querySelector('#finance-candidates-note');
+ let loaded=false;
+ const refresh=()=>{
+  const kind=fields.kind.value;
+  form.querySelector('#finance-payment').hidden=kind!=='payment';
+  form.querySelector('#finance-proof').hidden=kind!=='proof';
+  approve.disabled=!(fields.reason.value.trim()&&(kind==='payment'?fields.payment.value:kind==='proof'&&fields.attest.checked&&/^[A-Za-z0-9][A-Za-z0-9._/-]{2,120}$/.test(fields.proof.value.trim())));
+ };
+ fields.kind.onchange=async()=>{
+  refresh();
+  if(fields.kind.value!=='payment'||loaded)return;
+  note.textContent=t('Checking matching payments…','جارٍ البحث عن الدفعات المطابقة…');
+  try{
+   const params=new URLSearchParams({customer:c.customer,project:c.project||0,task:c.task||0,finance_candidates:r.id});
+   const response=await fetch('account.php?'+params,{cache:'no-store'}), result=await response.json();
+   if(!response.ok||!result.ok)throw Error();
+   if(!form.isConnected)return;
+   for(const payment of result.payments){const o=document.createElement('option');o.value=String(payment.id);o.textContent=payment.ref+' (#'+payment.id+')';fields.payment.append(o);}
+   loaded=true;note.textContent=result.payments.length?'':t('No matching recorded payment. Keep pending unless independent evidence exists.','لا توجد دفعة مسجلة مطابقة. أبقِ الحركة معلقة ما لم يتوفر إثبات مستقل.');
+  }catch{note.textContent=t('Payment lookup unavailable. Select the source again to retry.','تعذر البحث عن الدفعات. أعد اختيار المصدر للمحاولة.');}
+  refresh();
+ };
+ form.addEventListener('input',refresh);
+ form.querySelector('#finance-back').onclick=()=>dialog.close();
  form.onsubmit=event=>{
   event.preventDefault();
   const action=event.submitter?.value||'publish_finance';
-  const source=form.elements.source.value.trim();
-  if(action==='publish_finance'&&!source){form.elements.source.focus();message(t('Enter the payment ID or proof reference.','أدخل معرّف الدفعة أو مرجع الإثبات.'));return;}
-  send(action,{id:r.id,version:r.version,source,reason:form.elements.reason.value});
+  if(!fields.reason.value.trim()){message(t('Enter the review reason.','أدخل سبب المراجعة.'));fields.reason.focus();return;}
+  if(action==='publish_finance'&&approve.disabled)return;
+  const source=fields.kind.value==='payment'?'payment:'+fields.payment.value:fields.kind.value==='proof'?'proof:'+fields.proof.value.trim():'';
+  send(action,{id:r.id,version:r.version,source,reason:fields.reason.value.trim()}).finally(()=>{if(form.isConnected&&!pending)refresh();});
  };
  dialog.showModal();
 }
@@ -291,5 +331,10 @@ if(!c.print && /^#draft-[0-9]+$/.test(location.hash)){
 if(!c.print && location.hash==='#expense'){
  history.replaceState(history.state,'',location.pathname+location.search);
  quickExpense();
+}
+const requestedReview=location.hash.match(/^#review-([1-9][0-9]*)$/);
+if(requestedReview&&!c.print&&s.permissions.post&&c.finance_link?.url&&!pending){
+ const r=current(Number(requestedReview[1]));
+ if(r&&r.status==='posted'&&!r.partial&&!r.reversed&&!r.reversal_of)reviewFinance(r);
 }
 })();

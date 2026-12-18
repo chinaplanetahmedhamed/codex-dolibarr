@@ -131,6 +131,12 @@ function cpcc_board_cash_statement($db, $conf, $user, bool $external): void
     print '<main class="cpcc-dashboard" dir="'.$dir.'"><header class="cpcc-page-head"><div><h1>'.$t('CPCCBoardCashTitle').'</h1>';
     if ($project) print '<p>'.$escape($project->title).' · '.$escape($project->ref).'</p>';
     print '<p>'.$t('CPCCBoardCashCoverage').'</p></div></header>';
+    if (!$external && $format !== 'print') {
+        $ledger = dol_buildpath('/chinaplanetoperations/tasks/account.php',1).'?customer='.$customer
+            .($projectId ? '&project='.$projectId : '').'&view=ledger';
+        print '<p>'.($dir==='rtl'?'يعرض هذا الكشف الحركات المعتمدة فقط. راجع الحركات المعلقة في السجل الداخلي.':'This statement shows approved movements only. Pending movements remain in the internal ledger.').'</p>';
+        print '<a class="button" href="'.$escape($ledger).'">'.($dir==='rtl'?'فتح السجل الداخلي':'Open internal ledger').'</a>';
+    }
     if ($format !== 'print') {
         print '<div class="cpcc-balance-pills">';
         if ($project) print '<a href="'.$url(['view'=>'board_cash']).'">'.$t('CPCCAllProjectStatements').'</a>';

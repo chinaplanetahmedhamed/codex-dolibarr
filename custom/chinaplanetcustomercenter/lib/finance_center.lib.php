@@ -191,12 +191,19 @@ function cpfc_account_orders($db,$user,$conf,int $id,string $today,bool $enabled
         require_once __DIR__.'/../../chinaplanetoperations/lib/account_bootstrap.lib.php';
         require_once __DIR__.'/../../chinaplanetoperations/class/CustomerOrderBalance.class.php';
         $statement=cpo_account_service($db,$user,$conf)->statement($id);
+        $states=[];
+        $enabledReview=CustomerFinanceLink::enabled($conf);
+        if ($enabledReview) {
+            try {
+                $states=(new CustomerFinanceLink($db,(int)$conf->entity,$conf->currency ?? 'USD'))->reviewStates($id,$statement['rows']);
+            } catch (Throwable $e) { dol_syslog('Finance review status unavailable',LOG_ERR); }
+        }
         $result['cash']=[];
         foreach (array_reverse($statement['rows']) as $row) {
             $data=$row['payload'];
             $result['cash'][]=['ref'=>(string)(($data['reference']??'')?:'#'.$row['id']),'date'=>$data['date'],
                 'direction'=>$data['direction'],'amount'=>CustomerAccountAmount::money($row['scoped_original_minor']),
-                'currency'=>cpcc_financial_currency($data['currency']),'reversal'=>!!$row['reversal_of'],'reversed'=>$row['reversed']];
+                'currency'=>cpcc_financial_currency($data['currency']),'review_state'=>$states[$row['id']]??($enabledReview?'unavailable':'disabled'),'entry_id'=>$row['id'],'reversal'=>!!$row['reversal_of'],'reversed'=>$row['reversed']];
         }
         $positions=(new CustomerOrderBalance($db,$user,$conf))->forStatement($statement,$today);
         if ($positions===null) return $result;

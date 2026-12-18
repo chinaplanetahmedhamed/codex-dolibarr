@@ -165,7 +165,8 @@
 #cpfc .fc-book p{font-size:13px}
 #cpfc .fc-book [role=table]{margin-top:12px}
 #cpfc .fc-doc{display:grid;align-items:center;gap:12px;grid-template-columns:1.35fr 1fr repeat(3,minmax(0,1fr));padding:11px 14px;overflow-wrap:anywhere;font-weight:650}
-#cpfc :is([data-book=payments],[data-book=cash]) .fc-doc{grid-template-columns:1.35fr 1fr 2.1fr 1fr}
+#cpfc [data-book=payments] .fc-doc{grid-template-columns:1.35fr 1fr 2.1fr 1fr}
+#cpfc [data-book=cash] .fc-doc{grid-template-columns:1.1fr 1fr 1.3fr 1fr 1.7fr}
 #cpfc .fc-doc-heading{color:#334155;background:#f1f5f9;border-radius:9px;font-size:13px}
 #cpfc .fc-doc>div{min-width:0}
 #cpfc .fc-doc>div:last-child{text-align:end}
