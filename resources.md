@@ -163,3 +163,6 @@ The shared invoice reference and View details links open `custom/chinaplanetcust
 
 ### M149 | Supplier funding and trial UX | 2026-12-19
 [Mission and verification](docs/MISSIONS/M149_BOARDS_SUPPLIER_FUNDING.md). Operations explicitly attributes current posted customer-funded allocations to a scoped native supplier purchase order using tagged existing element relations; native payments retain authority and mixed evidence is flagged, never summed. Staff statements expose allocation details and board titles; the customer portal exposes only approved published card fields. Synthetic local integration verifies 10,000/1,000/9,000 USD without changing the customer balance. Actual trial order, authenticated browser acceptance, deployment and historical attribution remain pending; no production/staging record changes.
+
+### M151 | Unified M149 and M150 | 2026-12-19
+[Mission and integrated QA](docs/MISSIONS/M151_UNIFIED_BACKUP_TRIAL.md). Operations retains posted cash and explicit supplier attribution; Customer Center retains approval display and published projection. The local M149 bundle is isolated against M150 and merged with both UI layers. Combined synthetic receipt/expense/supplier balances verified; source package held pending authorized Backup ERP access and browser acceptance. No hosted mutation.
