@@ -163,7 +163,9 @@ function cpcc_render_customer_board($db, $project)
             if (!$stageCards) print '<p class="opacitymedium">لا توجد كروت / No cards</p>';
             foreach ($stageCards as $card) {
                 $progress = max(0, min(100, (int) $card->progress));
-                print '<article class="cpcc-project-tile"><strong><bdi>'.dol_escape_htmltag($card->title).'</bdi></strong>';
+                $taskStates = ['todo'=>'للتنفيذ / To do','in_progress'=>'قيد العمل / In progress','waiting'=>'بانتظار الرد / Waiting','review'=>'للمراجعة / Review','done'=>'مكتمل / Done'];
+                print '<article class="cpcc-project-tile"><details class="cpcc-published-card"><summary><strong><bdi>'.dol_escape_htmltag($card->title).'</bdi></strong></summary>';
+                print '<div class="cpcc-published-card-detail"><small>حالة المهمة / Task status: '.dol_escape_htmltag($taskStates[$card->status] ?? $labels[$key]).'</small><small>مرحلة البورد / Board stage: '.dol_escape_htmltag($labels[$key]).'</small></div></details>';
                 print '<small class="cpcc-card-progress"><span>التقدم / Progress</span><bdi>'.$progress.'%</bdi></small>';
                 print '<progress class="cpcc-card-progress-bar" max="100" value="'.$progress.'" aria-label="التقدم / Progress">'.$progress.'%</progress></article>';
             }

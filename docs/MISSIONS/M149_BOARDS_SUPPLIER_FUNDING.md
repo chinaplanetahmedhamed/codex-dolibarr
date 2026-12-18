@@ -1,0 +1,17 @@
+# M149 — Boards supplier funding and trial UX
+Owner: Ahmed Hamed; implementation: Codex. Date: 2026-12-19 (Asia/Shanghai).
+Scope: local implementation/test only. No production or staging writes; trial PO reference is diagnostic, not authorization to change financial data.
+Owner decision: explicitly select the purchase order for an allocation; review existing expenses before binding them. A supplier relationship or card title alone is not payment evidence.
+## Accounting contract
+- Boards posted customer movement and current allocation batch remain the operational cash source; no additional cash record, native invoice/payment, bank or GL entry is created. Native accounting remains authoritative. Pass-through funds are not revenue or company expenses.
+- Bind the existing immutable allocation row to the actual native supplier order using a tagged existing element relation. Exact customer, project, entity, active purchase commitment and original currency must match. Staff finance and native supplier rights required. Draft, cancelled, refunded, reversed and historic allocation versions are excluded. Explicit reassignment creates a new allocation batch and keeps audit/history. Never automatically bind old expenses from card title or supplier link.
+- Native and operational cash evidence may overlap. If both sources are present or native links are questionable, show source amounts separately, mark review and withhold operational remaining rather than adding sources. A manually linked posted payment is marked as Boards customer-funded, not bank-verified. No currency conversion guessed. Cross-currency settlement and explicit native reconciliation are later decisions.
+- Portal publication contract unchanged; supplier identity/order/expense attribution is staff-only. Public card details use already-published fields only.
+- No migration of existing entries. Review PO2612-0005 on an authorized test environment and explicitly reallocate its posted expense to the exact order only after verifying source and amount. Example synthetic 10,000 - 1,000 = 9,000 USD; no change to the customer balance.
+- Rollback code only, preserve existing payment/amounts, allocation rows and tagged links. Do not restore a financial database over later transactions. Pilot acceptance requires existing/right-denied cases, draft/cancel/reverse/reallocation, ambiguous/mixed sources and matching currency, authenticated staff/customer desktop/phone, no duplicate cash. No deployment authorization yet.
+
+## Local verification — 2026-12-19
+- PASS: M149 supplier funding, published card disclosure, EN/AR statement helpers; M147 board persistence and unified account; M146 order balance (40 checks); M011 shipment customer regression; Boards interaction feedback; PHP/JS syntax and whitespace checks.
+- The integrated M147 SQLite fixture exercises actual customer expense posting, reallocation and supplier order reading: ordered 10,000 USD, paid 1,000 USD, remaining 9,000 USD, unchanged customer balance after attribution; retry, denied user, source overlap, unlink and history checks passed.
+- The standalone browser UI regression requires Playwright (not available in the default Node module path). Chrome local file preview was blocked by browser URL policy. Full authenticated desktop/mobile visual and interaction acceptance remains pending.
+- Staging connector returned HTTP 503 during exact trial supplier lookup. Actual PO2612-0005 and its expense were not inspected or altered. No deployment, no financial data mutation, no automatic migration.

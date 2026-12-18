@@ -26,7 +26,26 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) throw new Error('Board unavailable');
             const result = await response.json();
             if (typeof result.board !== 'string') throw new Error('Board unavailable');
-            if (result.board !== previous) board.innerHTML = result.board;
+            if (result.board !== previous) {
+                // Preserve expanded public details across the normal live update.
+                // Matching is presentation-only; no internal task IDs are exposed.
+                const identify = (root) => {
+                    const counts = new Map();
+                    return Array.from(root.querySelectorAll('.cpcc-published-card'), card => {
+                        const title = card.querySelector('summary')?.textContent.trim() || '';
+                        const count = (counts.get(title) || 0) + 1;
+                        counts.set(title, count);
+                        return [JSON.stringify([title,count]),card];
+                    });
+                };
+                const before=identify(board),open=new Set(before.filter(([,card])=>card.open).map(([key])=>key));
+                const focused=before.find(([,card])=>card.contains(document.activeElement))?.[0];
+                board.innerHTML = result.board;
+                for(const [key,card] of identify(board)){
+                    card.open=open.has(key);
+                    if(key===focused)card.querySelector('summary')?.focus({preventScroll:true});
+                }
+            }
             previous = result.board;
             offline.hidden = true;
         } catch {

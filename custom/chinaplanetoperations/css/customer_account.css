@@ -197,3 +197,15 @@
 #cpo-account #finance-review-status:not(:empty){padding:10px;border:1px solid var(--account-line);border-radius:8px;overflow-wrap:anywhere}
 #cpo-account .account-finance-state{font-weight:600}
 #cpo-account #finance-review button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Visible allocation details; no nested disclosure. */
+#cpo-account .account-record-detail dl{display:grid;grid-template-columns:minmax(105px,1fr) minmax(0,1.5fr);gap:4px 12px;margin:0}
+#cpo-account .account-record-detail dd{margin:0;overflow-wrap:anywhere}
+#cpo-account .account-allocation-list{border-top:1px solid var(--account-line);margin-block-start:12px;padding-block-start:8px}
+#cpo-account .account-allocation-list h4{font-size:13px;margin:0 0 8px;color:var(--account-muted)}
+#cpo-account .account-allocation-line{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;font-size:13px;padding-block:4px}
+#cpo-account .account-allocation-line bdi{font-variant-numeric:tabular-nums;font-weight:650}
+@media print{#cpo-account .account-allocation-list h4,#cpo-account .account-allocation-line{color:#172740}}
+
+#cpo-account .account-supplier-label{display:block;color:var(--account-muted);margin-block-start:3px}
+#cpo-account .account-supplier-field{grid-column:1/-1}

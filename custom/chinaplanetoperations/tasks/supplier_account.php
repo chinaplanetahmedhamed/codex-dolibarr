@@ -69,7 +69,7 @@ if (!$error && $supplier && SupplierWorkspaceService::enabled()) {
 $money = static fn(?string $minor, string $currency): string => $minor === null
     ? '—' : number_format((float)CustomerAccountAmount::money($minor), 2).' '.$currency;
 $correctionToken = SupplierPaymentCorrection::enabled() && $corrections->allowed($user) ? newToken() : '';
-$asset = DOL_URL_ROOT.'/custom/chinaplanetoperations/css/customer_account.css?v=m127';
+$asset = DOL_URL_ROOT.'/custom/chinaplanetoperations/css/customer_account.css?v=m149';
 $conf->dol_hide_leftmenu = 1;
 llxHeader('', $title, '', '', 0, 0, [], [$asset]);
 ?>
@@ -152,8 +152,19 @@ llxHeader('', $title, '', '', 0, 0, [], [$asset]);
                     <div><span><?= $h($t('Linked payments', 'المدفوعات المرتبطة')) ?></span><strong><bdi><?= $h($money($order['paid'], $order['currency'])) ?></bdi></strong></div>
                     <div><span><?= $h(($order['remaining'] !== null && str_starts_with($order['remaining'], '-') ? $t('Paid above order value', 'مدفوع زائد عن قيمة الطلبية') : $t('Remaining on order', 'المتبقي من الطلبية'))) ?></span><strong><bdi><?= $h($money($order['remaining'] === null ? null : ltrim($order['remaining'], '-'), $order['currency'])) ?></bdi></strong></div>
                 </div>
+                <?php if ($order['board_payments'] || $order['mixed']): ?>
+                    <section class="account-allocation-list">
+                        <h4><?= $h($t('Payment sources (not added together)', 'مصادر المدفوعات (لا تُجمع معًا)')) ?></h4>
+                        <p><?= $h($t('Bank-backed native payments','مدفوعات بنكية أصلية')) ?>: <bdi><?= $h($money($order['native_paid'],$order['currency'])) ?></bdi></p>
+                        <p><?= $h($t('Posted customer-funded payments (Boards, not bank-verified)','مدفوعات مرحّلة من أموال العميل (Boards، غير مطابقة بنكيًا)')) ?>: <bdi><?= $h($money($order['board_paid'],$order['currency'])) ?></bdi></p>
+                        <?php foreach ($order['board_payments'] as $payment): ?>
+                            <div class="account-allocation-line"><a href="<?= $h('account.php?'.http_build_query(['customer'=>(int)$order['customer_id'],'project'=>(int)$order['fk_projet']])) ?>"><?= $h($t('Customer entry','قيد العميل').' #'.$payment['entry_id']) ?></a><span><?= $h($payment['date']) ?></span><bdi><?= $h($money($payment['amount'],$order['currency'])) ?></bdi></div>
+                        <?php endforeach; ?>
+                        <?php if ($order['mixed']): ?><p role="status"><?= $h($t('Both sources exist. Reconcile them before relying on the remaining amount. No amounts were added twice.','يوجد مصدران؛ راجعهما قبل اعتماد المتبقي. لم تُجمع المبالغ مرتين.')) ?></p><?php endif; ?>
+                    </section>
+                <?php endif; ?>
                 <?php if ($order['review']): ?>
-                    <p role="status"><?= $h($t('Review the native invoice, currency and bank links before using the remaining amount.', 'راجع الفواتير والعملة والربط البنكي قبل اعتماد المبلغ المتبقي.')) ?></p>
+                    <p role="status"><?= $h($t('Review payment attribution, source overlap, invoice, currency and bank links before using the remaining amount.', 'راجع تخصيص الدفعات وتداخل المصادر والفواتير والعملة والربط البنكي قبل اعتماد المتبقي.')) ?></p>
                 <?php elseif (!$order['committed']): ?>
                     <p><?= $h($t('This order has no active purchase commitment.', 'هذه الطلبية ليست التزام شراء ساريًا.')) ?></p>
                 <?php endif; ?>

@@ -15,10 +15,11 @@ final class M146Db
     {
         $this->pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
         $this->pdo->exec(<<<'SQL'
-CREATE TABLE demo_societe(rowid INTEGER,entity INTEGER,nom TEXT);
+CREATE TABLE demo_societe(rowid INTEGER,entity INTEGER,nom TEXT,fournisseur INTEGER DEFAULT 0);
 CREATE TABLE demo_projet(rowid INTEGER,entity INTEGER,fk_soc INTEGER,ref TEXT,title TEXT);
 CREATE TABLE demo_commande(rowid INTEGER,entity INTEGER,fk_soc INTEGER,fk_projet INTEGER,ref TEXT,fk_statut INTEGER,total_ttc TEXT,multicurrency_code TEXT,multicurrency_total_ttc TEXT);
-CREATE TABLE demo_element_element(fk_source INTEGER,sourcetype TEXT,fk_target INTEGER,targettype TEXT);
+CREATE TABLE demo_element_element(fk_source INTEGER,sourcetype TEXT,fk_target INTEGER,targettype TEXT,relationtype TEXT);
+CREATE TABLE demo_commande_fournisseur(rowid INTEGER,entity INTEGER,fk_soc INTEGER,fk_projet INTEGER,ref TEXT,fk_statut INTEGER,multicurrency_code TEXT);
 CREATE TABLE demo_facture(rowid INTEGER,entity INTEGER,fk_soc INTEGER,fk_projet INTEGER,ref TEXT,fk_statut INTEGER,type INTEGER,multicurrency_code TEXT,fk_facture_source INTEGER,paye INTEGER DEFAULT 0);
 CREATE TABLE demo_paiement_facture(rowid INTEGER,fk_paiement INTEGER,fk_facture INTEGER,amount TEXT,multicurrency_code TEXT,multicurrency_amount TEXT);
 CREATE TABLE demo_paiement(rowid INTEGER,entity INTEGER,ref TEXT,datep TEXT,statut INTEGER,fk_bank INTEGER);
@@ -33,12 +34,14 @@ CREATE TABLE demo_cpo_task(rowid INTEGER,entity INTEGER,ref TEXT,title TEXT,stat
 CREATE TABLE demo_cpo_board_card(entity INTEGER,fk_board INTEGER,fk_task INTEGER);
 CREATE TABLE demo_cpo_project_board(entity INTEGER,fk_project INTEGER,fk_board INTEGER);
 CREATE TABLE demo_cpo_account_finance_link(entity INTEGER,fk_soc INTEGER,fk_entry INTEGER,entry_version INTEGER,active_key TEXT,source_key TEXT);
-INSERT INTO demo_societe VALUES (7,1,'Sample Trading'),(8,1,'Other');
+INSERT INTO demo_societe(rowid,entity,nom) VALUES (7,1,'Sample Trading'),(8,1,'Other');
+INSERT INTO demo_societe VALUES (9,1,'Synthetic supplier',1);
+INSERT INTO demo_commande_fournisseur VALUES (5,1,9,31,'PO-DEMO',1,'USD');
 INSERT INTO demo_projet VALUES (31,1,7,'P31','Sea freight'),(32,1,7,'P32','Air freight'),(33,1,8,'P33','Other');
 INSERT INTO demo_commande VALUES (10,1,7,31,'SO-0010',1,'50000.00000000','',0),
 (11,1,7,32,'SO-0011',3,'1500','CNY','10000.50'),(12,1,8,33,'Other',1,'50','',0),
 (13,2,7,31,'Other entity',1,'50','',0),(14,1,7,31,'Draft',0,'50','',0),(15,1,7,31,'Cancelled',-1,'50','',0);
-INSERT INTO demo_element_element VALUES (10,'commande',100,'facture'),(10,'commande',100,'facture'),(11,'commande',101,'facture');
+INSERT INTO demo_element_element(fk_source,sourcetype,fk_target,targettype) VALUES (10,'commande',100,'facture'),(10,'commande',100,'facture'),(11,'commande',101,'facture');
 INSERT INTO demo_facture VALUES (100,1,7,31,'INV-100',1,0,'',NULL,0),(101,1,7,32,'INV-101',1,0,'CNY',NULL,0);
 INSERT INTO demo_paiement_facture VALUES (20,71,100,'30000',NULL,'0'),(21,72,101,'150','CNY','1000.25');
 INSERT INTO demo_paiement VALUES (71,1,'PAY-71','2026-12-10 12:00:00',1,91),(72,1,'PAY-72','2026-12-10 12:00:00',1,92);
