@@ -30,7 +30,7 @@
             rows.replaceChildren();message.textContent='';
             for(const supplier of state.suppliers) {
                 const row=node('div','csl-row'),name=link(supplier.nom,'/societe/card.php?socid='+Number(supplier.rowid));name.dir='auto';row.append(name);
-                if(supplier.board_id)row.append(link(t('Board'),'boards.php?id='+Number(supplier.board_id)));
+                if(supplier.board_id){const destination=link(t('Board'),'boards.php?id='+Number(supplier.board_id));destination.target='_top';row.append(destination);}
                 if(supplier.board_deleted&&state.can_edit)row.append(link(t('Restore'),'boards.php?view=deleted'));
                 if(state.can_edit)row.append(button(t('Remove'),async()=>{if(confirm(t('UnlinkConfirm')))try{await mutate('unlink',supplier.rowid);}catch(e){/* persistent message */}}));
                 rows.append(row);

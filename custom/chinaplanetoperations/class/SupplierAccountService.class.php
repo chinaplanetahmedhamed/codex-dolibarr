@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/CustomerAccountPolicy.class.php';
 require_once __DIR__.'/CustomerAccountAmount.class.php';
+require_once __DIR__.'/SupplierFundingAllocation.class.php';
 
 /** Read-only projection of linked native purchase orders and bank-backed supplier payments. */
 final class SupplierAccountService
@@ -13,11 +14,7 @@ final class SupplierAccountService
 
     public static function allowed($user, CustomerAccountPolicy $policy): bool
     {
-        return $policy->allowed('read') && (!empty($user->admin) || (
-            ($user->hasRight('fournisseur', 'commande', 'lire') || $user->hasRight('supplier_order', 'lire'))
-            && ($user->hasRight('fournisseur', 'facture', 'lire') || $user->hasRight('supplier_invoice', 'lire'))
-            && $user->hasRight('banque', 'lire')
-        ));
+        return $policy->supplierFundingAllowed();
     }
 
     public function orders($user, int $customer, int $project, int $task, int $supplier, int $order = 0): array
@@ -36,6 +33,7 @@ final class SupplierAccountService
         if ($supplier) $where .= ' AND o.fk_soc='.$supplier;
         if ($task) {
             // Card membership alone must never expose every supplier order in the project.
+            $fundingRelation=SupplierFundingAllocation::relation('fund');
             $where .= " AND (EXISTS (SELECT 1 FROM {$p}cpo_project_task m
                 JOIN {$p}projet_task nt ON nt.rowid=m.fk_native_task AND nt.entity=m.entity AND nt.fk_projet=p.rowid
                 JOIN {$p}element_element l ON (
@@ -46,7 +44,13 @@ final class SupplierAccountService
                 JOIN {$p}cpo_supplier_action a ON a.entity=t.entity AND a.fk_operation=t.fk_operation
                 WHERE t.entity=o.entity AND t.rowid=$task AND a.action_type='supplier_order'
                     AND a.fk_supplier_order=o.rowid AND a.fk_supplier=o.fk_soc
-                    AND a.fk_project=p.rowid AND a.fk_soc_customer=p.fk_soc))";
+                    AND a.fk_project=p.rowid AND a.fk_soc_customer=p.fk_soc)
+                OR EXISTS (SELECT 1 FROM {$p}element_element fund
+                    JOIN {$p}cpo_account_allocation al ON al.rowid=fund.fk_source AND al.entity=o.entity
+                    JOIN {$p}cpo_account_entry e ON e.entity=al.entity AND e.rowid=al.fk_entry AND e.allocation_version=al.batch
+                    WHERE $fundingRelation AND fund.fk_target=o.rowid AND al.fk_project=p.rowid AND al.fk_task=$task
+                    AND e.fk_soc=p.fk_soc AND e.status='posted' AND e.reversal_of IS NULL
+                    AND NOT EXISTS (SELECT 1 FROM {$p}cpo_account_entry rev WHERE rev.entity=e.entity AND rev.fk_soc=e.fk_soc AND rev.reversal_of=e.rowid AND rev.status='posted')))";
         }
         $orders = $this->rows("SELECT o.rowid,o.ref,o.fk_soc,o.fk_projet,o.fk_statut,
             o.multicurrency_code AS currency,o.total_ttc AS base_total,o.multicurrency_total_ttc AS foreign_total,
@@ -61,7 +65,7 @@ final class SupplierAccountService
             $order['currency'] = $this->currency($order['currency']);
             $order['total'] = $order['currency'] === $this->currency($this->baseCurrency)
                 ? $order['base_total'] : $order['foreign_total'];
-            $order += $this->position($order);
+            $order += $this->position($order,$policy);
         }
         return $orders;
     }
@@ -87,7 +91,7 @@ final class SupplierAccountService
     }
 
     /** The input comes from the authorized native order query. Amounts are original-currency cents. */
-    public function position(array $order): array
+    public function position(array $order, CustomerAccountPolicy $policy): array
     {
         $p = MAIN_DB_PREFIX;
         $id = (int)$order['rowid'];
@@ -154,8 +158,11 @@ final class SupplierAccountService
             $paid = bcadd($paid, $amount, 0);
             $payments[] = $payment;
         }
-        $remaining = $committed && !$review ? bcsub($ordered, $paid, 0) : null;
-        return compact('ordered', 'paid', 'payments', 'correction_payments', 'remaining', 'review', 'committed');
+        $native_paid=$paid;
+        $board=(new SupplierFundingAllocation($this->db,$this->entity,$this->baseCurrency))->position($order,$policy);
+        $board_paid=$board['paid'];$board_payments=$board['payments'];
+        $combined=SupplierFundingAllocation::combine($ordered,$native_paid,$review,$board,$committed);
+        return $combined + compact('ordered','native_paid','board_paid','board_payments','payments','correction_payments','committed');
     }
 
     public static function paymentVersion(...$fields): string

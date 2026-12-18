@@ -165,3 +165,7 @@ a.cpcc-project-tile:focus-visible { border-color: #16839a; }
     .cpcc-projects-page .cpcc-project-heading { flex-direction: column; align-items: stretch; padding: 1.25rem; gap: 1rem; }
     .cpcc-projects-page .cpcc-project-statement { width: 100%; }
 }
+
+.cpcc-published-card summary{cursor:pointer;min-height:44px;padding-block:8px;line-height:1.5}
+.cpcc-published-card summary:focus-visible{outline:2px solid #16839a;outline-offset:3px;border-radius:4px}
+.cpcc-published-card-detail{display:grid;gap:.65rem;padding-block-start:.65rem;border-top:1px solid var(--stage-border)}

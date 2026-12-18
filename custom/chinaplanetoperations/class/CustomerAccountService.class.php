@@ -2,6 +2,7 @@
 require_once __DIR__.'/CustomerAccountAmount.class.php';
 require_once __DIR__.'/CustomerAccountPolicy.class.php';
 require_once __DIR__.'/CustomerFinanceLink.class.php';
+require_once __DIR__.'/SupplierFundingAllocation.class.php';
 /** Manual operational subledger. Never writes native payments, banks or invoices. */
 class CustomerAccountService
 {
@@ -33,17 +34,36 @@ class CustomerAccountService
         foreach($custom as $id=>&$value){if(!in_array((string)$id,$ids,true))throw new InvalidArgumentException('Unknown custom column.');$value=$this->text($value,500,false);}unset($value);
         return ['date'=>$this->date($d['date']??''),'direction'=>$d['direction'],'amount'=>$amount,'currency'=>$currency,'rate'=>$rate,'rate_date'=>$this->date($d['rate_date']??''),'rate_source'=>$this->text($d['rate_source']??'',120),'description'=>$this->text($d['description']??'',255),'reference'=>$this->text($d['reference']??'',120,false),'custom'=>$custom,'base_minor'=>CustomerAccountAmount::base($amount,$rate),'source'=>'manual','kind'=>$kind];
     }
+    private function funding(): SupplierFundingAllocation {return new SupplierFundingAllocation($this->db,$this->entity,(string)($GLOBALS['conf']->currency??'USD'));}
     private function lines($entry)
-    { return $this->rows('SELECT fk_project project,fk_task task,original_minor,base_minor,rounding_minor FROM '.$this->table('allocation').' WHERE entity='.$this->entity.' AND fk_entry='.(int)$entry['rowid'].' AND batch='.(int)$entry['allocation_version'].' ORDER BY position'); }
+    {
+        $relation=SupplierFundingAllocation::relation('l');
+        $links=MAIN_DB_PREFIX.'element_element';
+        $lines=$this->rows('SELECT a.fk_project project,a.fk_task task,a.original_minor,a.base_minor,a.rounding_minor,'
+            ."(SELECT COUNT(*) FROM $links l WHERE l.fk_source=a.rowid AND $relation) supplier_link_count,"
+            ."(SELECT MIN(l.fk_target) FROM $links l WHERE l.fk_source=a.rowid AND $relation) supplier_order"
+            .' FROM '.$this->table('allocation').' a WHERE a.entity='.$this->entity.' AND a.fk_entry='.(int)$entry['rowid'].' AND a.batch='.(int)$entry['allocation_version'].' ORDER BY a.position');
+        foreach($lines as &$line){if((int)$line['supplier_link_count']>1)throw new RuntimeException('Supplier payment attribution needs review.',409);$line['supplier_order']=(int)$line['supplier_order'];unset($line['supplier_link_count']);}
+        return $lines;
+    }
     private function allocations($customer,$payload,$input)
     {
-        if(!is_array($input))throw new InvalidArgumentException('Allocation lines required.');
+        if(!is_array($input))throw new InvalidArgumentException('Allocation lines required.');$input=array_values($input);
         $out=CustomerAccountAmount::allocate($payload['amount'],$payload['rate'],$input);
-        foreach($out as $l)$this->policy->scope($customer,$l['project'],$l['task']);return $out;
+        foreach($out as $i=>&$l){
+            $this->policy->scope($customer,$l['project'],$l['task']);
+            $raw=$input[$i]['supplier_order']??0;
+            $order=filter_var($raw,FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>2147483647]]);
+            if($order===false)throw new InvalidArgumentException('Invalid supplier order.');
+            $this->funding()->validate($this->policy,(int)$customer,$payload,$l,$order);
+            $l['supplier_order']=$order;
+        }unset($l);return $out;
     }
     private function writeLines($id,$batch,array $lines)
     {
-        foreach($lines as $i=>$l)$this->query('INSERT INTO '.$this->table('allocation').'(entity,fk_entry,batch,position,fk_project,fk_task,original_minor,base_minor,rounding_minor) VALUES('.$this->entity.','.(int)$id.','.(int)$batch.','.$i.','.((int)$l['project']?:'NULL').','.((int)$l['task']?:'NULL').','.$this->q($l['original_minor']).','.$this->q($l['base_minor']).','.$this->q($l['rounding_minor']).')');
+        foreach($lines as $i=>$l){$this->query('INSERT INTO '.$this->table('allocation').'(entity,fk_entry,batch,position,fk_project,fk_task,original_minor,base_minor,rounding_minor) VALUES('.$this->entity.','.(int)$id.','.(int)$batch.','.$i.','.((int)$l['project']?:'NULL').','.((int)$l['task']?:'NULL').','.$this->q($l['original_minor']).','.$this->q($l['base_minor']).','.$this->q($l['rounding_minor']).')');
+            if(!empty($l['supplier_order']))$this->funding()->bind((int)$this->db->last_insert_id($this->table('allocation')),(int)$l['supplier_order']);
+        }
     }
     private function insertEntry($customer,$payload,$status,$reversal=0)
     {
@@ -93,7 +113,10 @@ class CustomerAccountService
             $prior=$this->rows('SELECT request_hash,result_json FROM '.$this->table('command').' WHERE entity='.$this->entity.' AND fk_user='.$this->policy->actorId().' AND request_key='.$this->q($request));
             if($prior){if(!hash_equals($prior[0]['request_hash'],$hash))throw new RuntimeException('Request identity was used for different data.',409);$result=json_decode($prior[0]['result_json'],true,512,JSON_THROW_ON_ERROR);$this->db->commit();return $result;}
             $id=(int)($d['id']??0);$old=null;$oldLines=[];$reason='';$auditExtra=[];
-            if($id){$r=$this->rows('SELECT * FROM '.$this->table('entry').' WHERE entity='.$this->entity.' AND fk_soc='.(int)$customer.' AND rowid='.$id.' FOR UPDATE');if(!$r)throw new RuntimeException('Record unavailable.',403);$old=$r[0];if((int)($d['version']??0)!==(int)$old['version'])throw new RuntimeException('Record changed. Reload before retrying.',409);$oldLines=$this->lines($old);foreach($oldLines as $l)$this->policy->scope($customer,$l['project'],$l['task'],true);}
+            if($id){$r=$this->rows('SELECT * FROM '.$this->table('entry').' WHERE entity='.$this->entity.' AND fk_soc='.(int)$customer.' AND rowid='.$id.' FOR UPDATE');if(!$r)throw new RuntimeException('Record unavailable.',403);$old=$r[0];if((int)($d['version']??0)!==(int)$old['version'])throw new RuntimeException('Record changed. Reload before retrying.',409);$oldLines=$this->lines($old);foreach($oldLines as $l){
+                $this->policy->scope($customer,$l['project'],$l['task'],true);
+                if(!empty($l['supplier_order'])&&(!$this->policy->supplierFundingAllowed()||!$this->policy->allowed('post')||!$this->funding()->options($this->policy,(int)$customer,(int)$l['supplier_order'],true)))throw new RuntimeException('Supplier payment attribution access denied.',403);
+            }}
             global $conf;
             $finance = CustomerFinanceLink::enabled($conf) ? new CustomerFinanceLink($this->db, $this->entity, $conf->currency ?? 'USD') : null;
             if (in_array($action, ['publish_finance','withdraw_finance'], true)) {
@@ -127,13 +150,13 @@ class CustomerAccountService
                 if($reversed||$old['reversal_of'])throw new RuntimeException('A reversed record cannot be changed.',409);
                 if($action==='post') {
                     if($old['status']!=='draft')throw new RuntimeException('Record already posted.',409);
-                    foreach($oldLines as $l)$this->policy->scope($customer,$l['project'],$l['task']);
+                    foreach($oldLines as $l){$this->policy->scope($customer,$l['project'],$l['task']);$this->funding()->validate($this->policy,(int)$customer,$payload,$l,(int)($l['supplier_order']??0));}
                     $this->query('UPDATE '.$this->table('entry')." SET status='posted',version=version+1 WHERE entity=".$this->entity.' AND rowid='.$id);$result=['id'=>$id,'version'=>(int)$old['version']+1];
                 } else {
                     if($old['status']!=='posted')throw new RuntimeException('Post the record first.',409);$reason=$this->text($d['reason']??'',500);
                     if($action==='reverse') {
                         $payload['direction']=$payload['direction']==='received'?'spent':'received';unset($payload['kind']);$payload['description']='Reversal: '.$payload['description'];$payload['date']=$this->date($d['date']??date('Y-m-d'));
-                        $newId=$this->insertEntry($customer,$payload,'posted',$id);$this->writeLines($newId,1,$oldLines);
+                        $newId=$this->insertEntry($customer,$payload,'posted',$id);$this->writeLines($newId,1,array_map(static function($line){unset($line['supplier_order']);return $line;},$oldLines));
                         $this->query('UPDATE '.$this->table('entry').' SET version=version+1 WHERE entity='.$this->entity.' AND rowid='.$id);$result=['id'=>$newId,'version'=>1,'reversal_of'=>$id];
                     } else {
                         $lines=$this->allocations($customer,$payload,$d['allocations']??null);$batch=(int)$old['allocation_version']+1;
@@ -159,7 +182,7 @@ class CustomerAccountService
             $lines=$this->lines($e);$selected=[];
             foreach($lines as $l) {
                 if($project&&(int)$l['project']!==(int)$project)continue;if($task&&(int)$l['task']!==(int)$task)continue;
-                $this->policy->scope($customer,(int)$l['project'],(int)$l['task'],true);$selected[]=$l;
+                $this->policy->scope($customer,(int)$l['project'],(int)$l['task'],true);if(!empty($l['supplier_order'])&&(!$this->policy->supplierFundingAllowed()||!$this->funding()->options($this->policy,(int)$customer,(int)$l['supplier_order'],true))){unset($l['supplier_order']);$l['supplier_restricted']=true;}$selected[]=$l;
             }
             if(!$selected)continue;$p=json_decode($e['payload'],true,512,JSON_THROW_ON_ERROR);$base='0';$original='0';$rounding='0';$unallocated='0';
             foreach($selected as $l){$base=bcadd($base,$l['base_minor'],0);$original=bcadd($original,$l['original_minor'],0);$rounding=bcadd($rounding,$l['rounding_minor'],0);if(!$l['project'])$unallocated=bcadd($unallocated,$l['base_minor'],0);}
@@ -187,7 +210,10 @@ class CustomerAccountService
                 if((int)($line['project']??0)===(int)$project && (!$task || (int)($line['task']??0)===(int)$task))$matches=true;
             }
             if(!$matches)continue;
-            foreach($scopes as $line)$this->policy->scope($customer,(int)($line['project']??0),(int)($line['task']??0),true);
+            foreach($scopes as $line){
+                $this->policy->scope($customer,(int)($line['project']??0),(int)($line['task']??0),true);
+                if(!empty($line['supplier_order'])&&(!$this->policy->supplierFundingAllowed()||!$this->funding()->options($this->policy,(int)$customer,(int)$line['supplier_order'],true)))throw new RuntimeException('Supplier payment audit access denied.',403);
+            }
             $visible[]=$event;
         }
         return $visible;
@@ -197,7 +223,7 @@ class CustomerAccountService
         $this->policy->customer($customer);$projectSql=$this->policy->projectSql();
         $projects=$this->rows('SELECT p.rowid,p.ref,p.title FROM '.MAIN_DB_PREFIX.'projet p WHERE p.fk_soc='.(int)$customer.' AND '.$projectSql.' ORDER BY p.rowid LIMIT 500');$tasks=[];
         foreach($projects as $p){$records=$this->rows('SELECT t.rowid,t.ref,t.title FROM '.MAIN_DB_PREFIX.'cpo_task t INNER JOIN '.MAIN_DB_PREFIX.'cpo_board_card bc ON bc.entity=t.entity AND bc.fk_task=t.rowid INNER JOIN '.MAIN_DB_PREFIX.'cpo_project_board pb ON pb.entity=bc.entity AND pb.fk_board=bc.fk_board WHERE t.entity='.$this->entity.' AND pb.fk_project='.(int)$p['rowid']." AND t.status<>'deleted' ORDER BY t.rowid LIMIT 500");foreach($records as $t){try{$this->policy->scope($customer,$p['rowid'],$t['rowid']);$tasks[]=['rowid'=>(int)$t['rowid'],'project'=>(int)$p['rowid'],'label'=>$t['ref'].' '.$t['title']];}catch(Throwable $e){}}}
-        return ['projects'=>$projects,'tasks'=>$tasks];
+        return ['projects'=>$projects,'tasks'=>$tasks,'supplier_orders'=>$this->funding()->options($this->policy,(int)$customer),'can_link_supplier'=>$this->policy->supplierFundingAllowed()&&$this->policy->allowed('post')];
     }
 
 }

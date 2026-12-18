@@ -7,6 +7,14 @@ class CustomerAccountPolicy
     private $db; private $actor; private $entity;
     public function __construct($db, $actor, $entity) { $this->db=$db; $this->actor=$actor; $this->entity=(int)$entity; }
     public function projectSql() {return (new InternalTaskWorkspaceService($this->db,$this->actor,$this->entity))->projectSql('p');}
+    public function supplierFundingAllowed(): bool
+    {
+        return $this->allowed('read') && (!empty($this->actor->admin) || (
+            ($this->actor->hasRight('fournisseur','commande','lire') || $this->actor->hasRight('supplier_order','lire'))
+            && ($this->actor->hasRight('fournisseur','facture','lire') || $this->actor->hasRight('supplier_invoice','lire'))
+            && $this->actor->hasRight('banque','lire')));
+    }
+    public function supplierSql($alias) { return (new InternalTaskWorkspaceService($this->db,$this->actor,$this->entity))->customerSql($alias); }
     public function actorId() { return (int)$this->actor->id; }
     public function allowed($action)
     {

@@ -33,7 +33,7 @@ foreach (['commande.lire','facture.lire','banque.lire','chinaplanetoperations.ac
 $a=new M146Actor();$a->socid=7;
 check146((new CustomerOrderBalance($db,$a,$GLOBALS['conf']))->forStatement($s,'2026-12-14')===null,'external actor');
 foreach ([
-  'shared invoice'=>"INSERT INTO demo_element_element VALUES(11,'commande',100,'facture')",
+  'shared invoice'=>"INSERT INTO demo_element_element(fk_source,sourcetype,fk_target,targettype) VALUES(11,'commande',100,'facture')",
   'wrong entity'=>"UPDATE demo_paiement SET entity=2 WHERE rowid=71",
   'wrong customer'=>"UPDATE demo_facture SET fk_soc=8 WHERE rowid=100",
   'wrong project'=>"UPDATE demo_facture SET fk_projet=32 WHERE rowid=100",
@@ -54,7 +54,7 @@ foreach ([
 }
 $db->pdo->beginTransaction();
 $db->pdo->exec("INSERT INTO demo_commande VALUES (16,1,7,31,'SO-0016',1,'12000','',0);
-    INSERT INTO demo_element_element VALUES (16,'commande',102,'facture');
+    INSERT INTO demo_element_element(fk_source,sourcetype,fk_target,targettype) VALUES (16,'commande',102,'facture');
     INSERT INTO demo_facture VALUES (102,1,7,31,'INV-102',1,0,'',NULL,0);
     UPDATE demo_paiement_facture SET amount='25000' WHERE rowid=20;
     INSERT INTO demo_paiement_facture VALUES (27,71,102,'5000',NULL,'0')");

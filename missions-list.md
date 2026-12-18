@@ -101,6 +101,14 @@ Codex deployed and verified `21f7326f` on Backup ERP for Ahmed’s unified staff
 
 M147 follow-up verified on Backup ERP only. `036a2981` opened simple customer and project expense drafts from Boards. `de4a4b8f` reduced repeated links and sends staff from the customer account to open native invoices for collection. See [acceptance and recovery](docs/MISSIONS/M147_FINANCE_CENTER.md).
 
+## M149 — Boards supplier funding and trial UX, 2026-12-19
+
+Owner Ahmed Hamed; Codex local implementation and synthetic verification. [Scope and accounting contract](docs/MISSIONS/M149_BOARDS_SUPPLIER_FUNDING.md). No production/staging write authorized.
+
 ## M150 — Receipt review and Financial Center status, 2026-12-19
 
 Owner Ahmed Hamed; Codex. [Local isolated scope](docs/MISSIONS/M150_RECEIPT_REVIEW.md).
+
+## M151 — Unified M149/M150 Backup ERP trial, 2026-12-19
+
+Owner Ahmed Hamed; Codex. [Integrated verification and held release gate](docs/MISSIONS/M151_UNIFIED_BACKUP_TRIAL.md). Local combined cash-cycle tests passed; no deployment until authorized access and isolation, source backup, guards and authenticated acceptance can be verified. No Live authorization.

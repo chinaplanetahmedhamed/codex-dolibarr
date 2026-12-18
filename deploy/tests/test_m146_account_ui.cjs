@@ -52,8 +52,7 @@ const assets = new Set(['css/customer_account.css', 'js/customer_account.js',
                     if (id === 'error') assert.ok(body.includes(ar?'تعذّر':'could not be loaded'));
                     if (id === 'empty') assert.ok(body.includes(ar?'لا توجد':'No confirmed'));
                     if (id === 'default') {
-                        const details = panel.locator('summary');
-                        await details.click();
+                        assert.equal(await panel.locator('.order-payments').getAttribute('open'),'');
                         assert.ok(await panel.locator('.order-payment').isVisible());
                         assert.match(await panel.innerText(), /PAY-71/);
                         assert.equal(await panel.locator('.order-ref a').getAttribute('href'), '/commande/card.php?id=10');
