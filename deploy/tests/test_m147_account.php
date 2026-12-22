@@ -35,9 +35,11 @@ $read = function($id=7) use ($actor,$db,$conf) {
 $a=$read();
 checkAccount(count($a['invoices'])===3 && count($a['orders'])===2,'document scope');
 $docs=array_column($a['invoices'],null,'ref');
-checkAccount($docs['DIRECT']['orders']===[] && $docs['DIRECT']['remaining']==1000,'standalone invoice');
+// Header credit of 100 and direct payment of 200 both settle the original 1200.
+checkAccount($docs['DIRECT']['total']==1200 && $docs['DIRECT']['paid']==300, 'credit as payment');
+checkAccount($docs['DIRECT']['orders']===[] && $docs['DIRECT']['remaining']==900,'standalone invoice');
 checkAccount($docs['INV-100']['orders']===['SO-0010'] && $docs['INV-100']['remaining']==20000,'duplicate order link');
-checkAccount($a['totals']['USD']['remaining']==21000 && $a['totals']['USD']['applied_credit']==100,'invoice basis only');
+checkAccount($a['totals']['USD']['remaining']==20900 && $a['totals']['USD']['applied_credit']==100,'invoice basis only');
 checkAccount($a['totals']['RMB']['remaining']==9000.25,'currency isolation');
 checkAccount(count($a['payments'])===4 && count(array_filter($a['payments'],fn($p)=>$p['ref']==='PAY-DIRECT'))===2,'split allocations and validation');
 checkAccount(count($a['cash'])===2 && !str_contains(json_encode($a),'PRIVATE'),'posted only and field allowlist');
@@ -46,7 +48,7 @@ $db->entry(4,'spent',16000);
 checkAccount($read()['totals']===$a['totals'],'supplier payment cannot increase customer debt');
 $db->pdo->exec("UPDATE demo_facture SET fk_statut=2,paye=1 WHERE rowid=100");
 $closed=$read();
-checkAccount($closed['totals']['USD']['remaining']==1000 && array_column($closed['invoices'],null,'ref')['INV-100']['review'],'closed short settlement');
+checkAccount($closed['totals']['USD']['remaining']==900 && array_column($closed['invoices'],null,'ref')['INV-100']['review'],'closed short settlement');
 $db->pdo->exec("UPDATE demo_facture SET fk_statut=1,paye=0 WHERE rowid=100");
 $db->pdo->exec("UPDATE demo_paiement SET entity=2 WHERE rowid=73");
 try {$read();throw new LogicException('Cross-entity payment included');} catch (RuntimeException $expected) {}
@@ -67,10 +69,10 @@ $actor->socid=0;
 checkAccount($read(0)===null && $read(999)===null,'bad customer');
 $db->pdo->exec("DELETE FROM demo_facture WHERE rowid IN (100,101); DELETE FROM demo_commande WHERE fk_soc=7");
 $c=$read();
-checkAccount($c['orders']===[] && $c['totals']['USD']['remaining']==1000 && count($c['invoices'])===1,'no orders');
+checkAccount($c['orders']===[] && $c['totals']['USD']['remaining']==900 && count($c['invoices'])===1,'no orders');
 $db->pdo->exec("DROP TABLE demo_commande");
 $partial=$read();
-checkAccount($partial['orders']===false && $partial['totals']['USD']['remaining']==1000,'independent order error');
+checkAccount($partial['orders']===false && $partial['totals']['USD']['remaining']==900,'independent order error');
 $db->pdo->exec("DROP TABLE demo_paiement_facture");
 try {$read();throw new LogicException('Failure presented as zero');} catch (RuntimeException $expected) {}
 echo "M147 unified statement passed\n";

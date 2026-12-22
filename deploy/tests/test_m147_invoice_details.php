@@ -5,7 +5,7 @@ function invoiceCheck($ok, $label) {
     if (!$ok) throw new RuntimeException('M147 invoice: '.$label);
 }
 if ($argc === 1) {
-    foreach (['staff','external','no-field','foreign','other-entity','draft','denied','currency'] as $case) {
+    foreach (['staff','external','no-field','foreign','other-entity','draft','denied','currency','deposit'] as $case) {
         $lines = [];
         exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__FILE__).' '.$case, $lines, $status);
         $html = implode("\n", $lines);
@@ -13,6 +13,13 @@ if ($argc === 1) {
         invoiceCheck(!str_contains($html, 'PRIVATE') && !str_contains($html, 'OTHER-REF'), $case.' nonpublic data');
         if (in_array($case, ['foreign','other-entity','draft','denied'], true)) {
             invoiceCheck(!str_contains($html,'Invoice Details') && (str_contains($html,'DENIED') || str_contains($html,'cannot access')), $case.' access');
+            continue;
+        }
+        if ($case === 'deposit') {
+            foreach (['50,000.00 USD','28,675.00 USD','21,325.00 USD','13,675.00 USD','5,000.00 USD','10,000.00 USD','Partially paid','cpcc-portal-shell'] as $value) {
+                invoiceCheck(str_contains($html,$value), 'missing deposit value '.$value);
+            }
+            invoiceCheck(!str_contains($html,'78,675.00') && !str_contains($html,'TEST-PAY'), 'duplicate deposit');
             continue;
         }
         foreach (['TEST-INV','TEST-PROJECT','TEST-PAY','Partially paid','TEST-LINE','1,000.00 USD','240.00 USD','760.00 USD'] as $expected) {
@@ -23,7 +30,7 @@ if ($argc === 1) {
         if ($case === 'external') invoiceCheck(!str_contains($html,'section_email') && str_contains($html,'cpcc-portal-shell'), 'customer controls');
         if ($case === 'currency') invoiceCheck(!str_contains($html, '7,100.00') && !str_contains($html, '1,704.00'), 'currency on lines and receipts');
     }
-    echo "M147 invoice route: 8 passed\n";
+    echo "M147 invoice route: 9 passed\n";
     exit;
 }
 
@@ -36,7 +43,7 @@ $user = new class {
     public $id=12, $socid=0, $admin=0;
     public function hasRight(...$keys) {return $GLOBALS['case']!=='denied' && $keys===['chinaplanetcustomercenter','read'];}
 };
-if (in_array($case,['external','foreign','draft','other-entity'],true)) $user->socid=5;
+if (in_array($case,['external','foreign','draft','other-entity','deposit'],true)) $user->socid=5;
 function GETPOSTINT($key) {
     global $case;
     if ($key==='socid') return $GLOBALS['user']->socid ? 6 : 5;
@@ -47,6 +54,7 @@ function accessforbidden(){exit('DENIED');}
 function dol_buildpath($path,$type){return $path;}
 function dol_escape_htmltag($s){return htmlspecialchars($s,ENT_QUOTES,'UTF-8');}
 function dol_print_date($time,$format){return gmdate('Y-m-d',$time);}
+function newToken(){return "test-only";}
 function llxHeader(...$args){}
 function llxFooter(){}
 function cpcc_admin_shell_open(...$args){}
@@ -94,6 +102,15 @@ if ($case==='currency') {
     $db->pdo->exec("UPDATE qa_facture SET multicurrency_code='USD',total_ttc=7100,total_ht=7100 WHERE rowid=8;
         UPDATE qa_facturedet SET subprice=7100,total_ht=7100;
         UPDATE qa_paiement_facture SET amount=1704;");
+}
+if ($case === 'deposit') {
+    $db->pdo->exec("DELETE FROM qa_paiement_facture;
+        UPDATE qa_facture SET total_ttc=50000,total_ht=50000,multicurrency_code='USD',
+            multicurrency_total_ttc=50000,multicurrency_total_ht=50000 WHERE rowid=8;
+        UPDATE qa_facturedet SET subprice=50000,total_ht=50000,multicurrency_subprice=50000,multicurrency_total_ht=50000;
+        INSERT INTO qa_facture(rowid,ref,entity,fk_soc,fk_statut,type) VALUES (12,'TEST-DEPOSIT',1,5,2,3);
+        INSERT INTO qa_societe_remise_except VALUES (1,1,5,8,NULL,12,5000,0,'USD'),
+            (2,1,5,8,NULL,12,10000,0,'USD'),(3,1,5,8,NULL,12,13675,0,'USD');");
 }
 $db->pdo->exec('PRAGMA query_only=ON');
 // Use Dolibarr's document-root lookup with a private, inert CLI bootstrap.

@@ -23,7 +23,7 @@ $metaSql = "SELECT total_ht,total_tva,multicurrency_code,multicurrency_total_ht,
 $metaResult = $db->query($metaSql);
 if ($metaResult) $invoiceMeta = $db->fetch_object($metaResult);
 // Match cpcc_financial_customer_invoices even when a line amount is zero.
-$isMultiCurrency = trim((string) ($invoiceMeta->multicurrency_code ?? '')) !== '';
+$isMultiCurrency = cpcc_financial_currency($invoiceMeta->multicurrency_code ?? '', $currencyFallback) !== $currencyFallback;
 $subtotal = $invoiceMeta ? (float) ($isMultiCurrency ? $invoiceMeta->multicurrency_total_ht : $invoiceMeta->total_ht) : 0.0;
 $tax = $invoiceMeta ? (float) ($isMultiCurrency ? $invoiceMeta->multicurrency_total_tva : $invoiceMeta->total_tva) : 0.0;
 $invoicePublicNote = $invoiceMeta ? trim((string) $invoiceMeta->note_public) : '';

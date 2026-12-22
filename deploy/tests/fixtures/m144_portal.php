@@ -45,7 +45,10 @@ class M144DB {
           CREATE TABLE test_commande(entity INT,fk_soc INT,fk_statut INT);
           CREATE TABLE test_facture(rowid INT,entity INT,fk_soc INT,fk_statut INT,ref TEXT,ref_client TEXT,datef TEXT,date_lim_reglement TEXT,fk_projet INT,multicurrency_code TEXT,total_ttc REAL,multicurrency_total_ttc REAL,type INT,paye INT);
           INSERT INTO test_facture VALUES(1,1,7,1,'OTHER-INVOICE','','2026-12-01','2026-12-10',13,'CNY',8000,8000,0,0);
-          CREATE TABLE test_paiement(rowid INT,entity INT,statut INT,datep TEXT,ref TEXT,num_paiement TEXT);
+          CREATE TABLE test_paiement(rowid INT,entity INT,statut INT,datep TEXT,ref TEXT,num_paiement TEXT,fk_bank INT);
+          CREATE TABLE test_cpcc_project_charge(rowid INT,entity INT,fk_soc INT,status INT,customer_visible INT,fk_project INT,charge_date TEXT,category TEXT,label TEXT,supplier_label TEXT,amount REAL,currency_code TEXT,reference TEXT,source_type TEXT,source_id INT);
+          CREATE TABLE test_bank(rowid INT,fk_account INT);
+          CREATE TABLE test_bank_account(rowid INT,entity INT,ref TEXT);
           CREATE TABLE test_paiement_facture(fk_paiement INT,fk_facture INT,multicurrency_code TEXT,multicurrency_amount REAL,amount REAL);
           CREATE TABLE test_societe_remise_except(rowid INT,entity INT,fk_soc INT,datec TEXT,fk_facture INT,fk_facture_line INT,fk_facture_source INT,amount_ttc REAL,multicurrency_amount_ttc REAL,multicurrency_code TEXT);
           CREATE TABLE test_facturedet(rowid INT,fk_facture INT);
@@ -70,7 +73,7 @@ class M144DB {
         if ($this->fail && strpos($sql, $this->fail) !== false) return false;
         if (preg_match("/SHOW TABLES LIKE '([^']+)'/i", $sql, $match)) return $this->pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='".$this->escape($match[1])."'");
         if (!preg_match('/^\s*SELECT\b/i', $sql)) throw new LogicException('Read-only fixture rejected write');
-        try { return $this->pdo->query($sql); } catch (PDOException $error) { return false; }
+        try { return $this->pdo->query($sql); } catch (PDOException $error) { throw $error; }
     }
     public function fetch_object($result) { return $result->fetch(PDO::FETCH_OBJ); }
     public function num_rows($result) { return count($result->fetchAll()); }

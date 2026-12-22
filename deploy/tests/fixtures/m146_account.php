@@ -24,7 +24,7 @@ CREATE TABLE demo_facture(rowid INTEGER,entity INTEGER,fk_soc INTEGER,fk_projet 
 CREATE TABLE demo_paiement_facture(rowid INTEGER,fk_paiement INTEGER,fk_facture INTEGER,amount TEXT,multicurrency_code TEXT,multicurrency_amount TEXT);
 CREATE TABLE demo_paiement(rowid INTEGER,entity INTEGER,ref TEXT,datep TEXT,statut INTEGER,fk_bank INTEGER);
 CREATE TABLE demo_bank(rowid INTEGER,fk_account INTEGER,amount NUMERIC);
-CREATE TABLE demo_bank_account(rowid INTEGER,entity INTEGER);
+CREATE TABLE demo_bank_account(rowid INTEGER,entity INTEGER,ref TEXT);
 CREATE TABLE demo_societe_remise_except(entity INTEGER,fk_facture INTEGER,fk_facture_line INTEGER);
 CREATE TABLE demo_facturedet(rowid INTEGER,fk_facture INTEGER);
 CREATE TABLE demo_cpo_account_entry(rowid INTEGER,entity INTEGER,fk_soc INTEGER,version INTEGER,status TEXT,payload TEXT,allocation_version INTEGER,reversal_of INTEGER);
@@ -46,7 +46,7 @@ INSERT INTO demo_facture VALUES (100,1,7,31,'INV-100',1,0,'',NULL,0),(101,1,7,32
 INSERT INTO demo_paiement_facture VALUES (20,71,100,'30000',NULL,'0'),(21,72,101,'150','CNY','1000.25');
 INSERT INTO demo_paiement VALUES (71,1,'PAY-71','2026-12-10 12:00:00',1,91),(72,1,'PAY-72','2026-12-10 12:00:00',1,92);
 INSERT INTO demo_bank VALUES (91,51,30000),(92,51,150);
-INSERT INTO demo_bank_account VALUES (51,1);
+INSERT INTO demo_bank_account(rowid,entity) VALUES (51,1);
 INSERT INTO demo_cpo_account_finance_link VALUES (1,7,1,1,'payment:71','payment:71');
 SQL);
         $this->entry(1, 'received', 30000);

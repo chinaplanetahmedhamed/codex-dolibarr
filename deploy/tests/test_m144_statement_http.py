@@ -37,7 +37,7 @@ for query in ('projectid=11', 'projectid=12', 'projectid=99', 'projectid=-1', 'p
     assert status == 403 and 'PRIVATE' not in denied and 'Published project receipt' not in denied
 status, cash = get('projectid=10&published=1')
 assert status == 200 and 'DEMO-10' in cash and '400.00' in cash
-assert 'Published project receipt' not in cash and 'PRIVATE source' not in cash
+assert '500.00' in cash and 'PRIVATE source' not in cash and 'Published other-project cost' not in cash and 'PRIVATE HIDDEN' not in cash
 status, empty = get('empty=1')
 assert status == 200 and '0.00' not in empty and 'No published balance' in empty
 print(f'M144 HTTP PASS {checks} scenarios: project scope, cash/credit separation, unpublished state, foreign/invalid denial and empty balance')

@@ -22,14 +22,18 @@ m144_check($pending['publication_pending'] && $pending['currencies']['USD']['bal
 m144_check(!cpcc_customer_home_finance($db, $conf, 8)['currencies'], 'An empty unpublished statement has no zero totals');
 $conf->global->CPCC_BOARD_CASH_CUSTOMER_ENABLED = 1;
 $cash = cpcc_customer_home_finance($db, $conf, 7);
-m144_check(!$cash['publication_pending'] && count($cash['rows']) === 2, 'Only current reviewed posted entries are public');
-m144_check($cash['currencies']['USD']['balance'] === '400.00', 'Use reviewed cash once');
-m144_check($cash['currencies']['CNY']['balance'] === '-70.00', 'Currencies stay separate');
+m144_check(!$cash['publication_pending'] && count($cash['rows']) === 4, 'Two posted Board entries and two published ledger entries');
+m144_check($cash['currencies']['USD']['balance'] === '475.00', 'One Board receipt and net published ledger');
+m144_check($cash['currencies']['RMB']['balance'] === '-70.00', 'Currencies stay separate');
 m144_check(strpos(json_encode($cash), 'PRIVATE') === false, 'Do not expose staff descriptions or evidence keys');
 $db->pdo->exec('UPDATE test_cpo_account_finance_link SET active_key=NULL');
-m144_check(!cpcc_customer_home_finance($db, $conf, 7)['currencies'], 'Withdrawn reviews disappear');
+$withdrawn=cpcc_customer_home_finance($db, $conf, 7);
+m144_check($withdrawn['currencies']['USD']['balance']==='75.00' && count($withdrawn['rows'])===2 && !isset($withdrawn['currencies']['RMB']), 'Withdrawn reviews disappear and leave the published ledger intact');
 $db->pdo->exec('UPDATE test_cpo_account_finance_link SET active_key=source_key');
 
+m144_check(!isset($pending['net_summary']) && $pending['invoice_summary']['USD']['received']==='100.00', 'No Board data in native invoice summary');
+m144_check(!str_contains(json_encode($pending),'proof:') && !str_contains(json_encode($pending),'400.00'), 'No unpublished Board amounts or proof keys');
+m144_check($cash['net_summary']['USD']['received']==='500.00' && $cash['net_summary']['RMB']['due']==='8,000.00', 'Separate USD activity and RMB liability');
 $home = cpcc_customer_home_data($db, $conf, $user);
 m144_check(array_column($home['shipments'], 'rowid') === [1], 'Filter hidden, foreign and terminal shipments');
 m144_check(array_column($home['projects'], 'rowid') === [10], 'Filter foreign and inactive projects');
@@ -52,7 +56,7 @@ $failed = cpcc_customer_home_data($db, $conf, $user);
 m144_check($failed['unavailable']['finance'] && $failed['finance'] === null, 'Legacy finance read failure must not publish partial or empty totals');
 $db->fail = '';
 $projectSummary = cpcc_financial_summary($db, 7, 'USD', 10);
-m144_check(!isset($projectSummary['CNY']), 'Other-project unpaid invoice must not enter project totals');
+m144_check(!isset($projectSummary['RMB']), 'Other-project unpaid invoice must not enter project totals');
 $conf->global->CPCC_BOARD_CASH_CUSTOMER_ENABLED = 1;
 $home['customer_name'] = '<script>PRIVATE</script>';
 ob_start(); cpcc_customer_home_content($home); $html = ob_get_clean();
@@ -79,4 +83,4 @@ foreach (['en_US','ar_SA'] as $locale) {
     ob_start(); cpcc_customer_home_content($home); $nativeHtml = ob_get_clean();
     m144_check(strpos($nativeHtml, 'cpcc-home-projects') !== false && substr($nativeHtml, -7) === '</main>', 'Native translated home completes after ETA '.$locale);
 }
-echo "M144 PASS $checks checks\n";
+echo "M153 publication PASS $checks checks\n";

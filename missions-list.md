@@ -112,3 +112,7 @@ Owner Ahmed Hamed; Codex. [Local isolated scope](docs/MISSIONS/M150_RECEIPT_REVI
 ## M151 — Unified M149/M150 Backup ERP trial, 2026-12-19
 
 Owner Ahmed Hamed; Codex. [Integrated verification and held release gate](docs/MISSIONS/M151_UNIFIED_BACKUP_TRIAL.md). Local combined cash-cycle tests passed; no deployment until authorized access and isolation, source backup, guards and authenticated acceptance can be verified. No Live authorization.
+
+## M152 and M153 customer credit and account activity, 2026-12-23
+
+Ahmed Hamed, Codex. [Invoice settlement, movement history and net due](docs/MISSIONS/M153_CUSTOMER_ACTIVITY.md). Scoped source verified locally. Hosted acceptance tracked separately.

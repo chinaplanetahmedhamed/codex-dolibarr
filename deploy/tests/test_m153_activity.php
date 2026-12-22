@@ -1,0 +1,55 @@
+<?php
+if (PHP_SAPI !== 'cli') exit;
+$dir = $argv[1] ?? dirname(__DIR__,2).'/custom/chinaplanetcustomercenter';
+require_once $dir.'/lib/customer_home.lib.php';
+require_once $dir.'/lib/board_cash_statement.lib.php';
+function check153($condition,$msg) {
+    if(!$condition) {fwrite(STDERR,"FAIL $msg\n");exit(1);}
+}
+check153(function_exists('cpcc_activity_merge'),'A single merge must drive customer activity');
+$board=['id'=>1,'date'=>'2026-01-01','original_minor'=>'1100','base_minor'=>'1100','direction'=>'received','currency'=>'USD','source_key'=>'payment:81','rate'=>'1','rate_date'=>'2026-01-01','invoices'=>[],'projects'=>[],'kind'=>'movement'];
+$receipt=['id'=>'payment-81-invoice-10','payment_id'=>81,'invoice_id'=>10,'invoice_ref'=>'FA10','type'=>'native_invoice_receipt','amount'=>11,'direction'=>'C','date'=>'2026-01-01','currency'=>'USD','project_id'=>0];
+$alloc=array_replace($receipt,['id'=>'payment-allocation-81-invoice-10','direction'=>'D','type'=>'native_invoice_allocation']);
+$second=array_replace($receipt,['id'=>'payment-82-invoice-11','payment_id'=>82,'amount'=>9,'invoice_id'=>11]);
+$blocked=array_replace($receipt,['id'=>'payment-83-invoice-99','payment_id'=>83,'invoice_id'=>99]);
+$memo=array_replace($receipt,['id'=>'payment-84-invoice-11','payment_id'=>84,'amount'=>2,'type'=>'native_settlement','direction'=>'N']);
+$settle=array_replace($memo,['id'=>'payment-allocation-84-invoice-11','direction'=>'D','type'=>'native_settlement_allocation']);
+$proof=array_replace($board,['id'=>2,'source_key'=>'proof:example','original_minor'=>'100','base_minor'=>'100','direction'=>'spent']);
+$other=array_replace($second,['id'=>'payment-85-invoice-14','payment_id'=>85,'currency'=>'EUR','amount'=>20]);
+$rows=cpcc_activity_merge([$board,$proof],[$receipt,$alloc,$second,$blocked,$memo,$settle,$other],[81=>true,83=>false],[],'USD',0);
+check153(count($rows)===7,'deduplicate linked payment and exclude unpublished source');
+$totals=cpcc_activity_totals($rows);
+check153($totals['USD']['received']==='2000' && $totals['USD']['allocated']==='1300' && $totals['USD']['spent']==='100' && $totals['USD']['balance']==='600','sum distinct flows without memo');
+check153($totals['EUR']['balance']==='2000','currency boundaries');
+check153(count(cpcc_board_cash_filter($rows,'2026-01-01','2026-01-01','EUR'))===1,'filter');
+$series=[];
+for($i=1;$i<=12;$i++)$series[]=array_replace($board,['date'=>sprintf('2026-01-%02d',$i),'id'=>$i,'source_key'=>'payment:'.$i]);
+$result=cpcc_activity_home($series);
+check153($result['currencies']['USD']['received']==='132.00' && $result['count']===12 && count($result['rows'])===5,'all rows summed before preview');
+check153(count($result['trend']['USD'])===12 && $result['trend']['USD'][11]['bal']===132.0,'full trend');
+check153($result['rows'][0]['date']==='2026-01-12' && $result['rows'][4]['balance']==='88.00','preview uses historical balances');
+check153(cpcc_activity_merge([],[$receipt],[81=>false],[],'USD',0)===[],'revoked payment never resurfaces');
+check153(cpcc_activity_merge([],[$receipt],[81=>true],[],'USD',17)===[],'off-project link never resurfaces');
+check153(cpcc_activity_merge([],[$second],[],[],'USD',17)===[],'unscoped record in project');
+check153(cpcc_activity_merge([],[],[],[],'USD',0)===[],'empty ledger');
+$wrongProject=array_replace($second,['project_id'=>18]);
+check153(cpcc_activity_merge([],[$wrongProject],[],[18=>'Other'],'USD',17)===[],'wrong project');
+$negative=cpcc_activity_home([$proof]);
+check153($negative['currencies']['USD']['balance']==='-1.00','negative balances');
+echo "PASS activity merge, multi-currency, publication, chart, date range, project and negative balance.\n";
+$cleared=array_replace($board,['source_key'=>'payment:84','original_minor'=>'200']);
+$info=cpcc_activity_merge([$cleared],[$memo,$settle],[84=>true],[],'USD',0);
+check153(count($info)===2 && cpcc_activity_totals($info)['USD']['balance']==='-200','linked clearing is never a receipt');
+$negativeMemo=array_replace($memo,['amount'=>-2]);
+$memoRows=cpcc_activity_merge([],[$negativeMemo],[],[],'USD',0);
+check153(cpcc_activity_totals($memoRows)['USD']['balance']==='0','negative clearing is also informational');
+$split=array_replace($receipt,['amount'=>6]);
+$split2=array_replace($receipt,['id'=>'payment-81-invoice-11','invoice_id'=>11,'amount'=>5]);
+$credit=array_replace($receipt,['invoice_type'=>3]);
+$single=cpcc_activity_merge([$board],[$split,$split2],[81=>true],[],'USD',0);
+check153(count($single)===1 && cpcc_activity_totals($single)['USD']['balance']==='1100','linked split payment counted once');
+$depositBoard=array_replace($board,['invoices'=>[['id'=>10,'ref'=>'AC10']]]);
+$publishedDeposit=cpcc_activity_merge([$depositBoard],[$credit],[81=>true],[],'USD',0);
+check153(($publishedDeposit[0]['invoices'][0]['link']??true)===false,'no link to unsupported deposit page');
+check153(cpcc_activity_money('234567890123')==='2,345,678,901.23','exact formatting');
+echo "PASS linked clearing, split receipt, deposit links, and formatting.\n";

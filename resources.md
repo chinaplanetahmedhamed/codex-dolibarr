@@ -166,3 +166,7 @@ The shared invoice reference and View details links open `custom/chinaplanetcust
 
 ### M151 | Unified M149 and M150 | 2026-12-19
 [Mission and integrated QA](docs/MISSIONS/M151_UNIFIED_BACKUP_TRIAL.md). Operations retains posted cash and explicit supplier attribution; Customer Center retains approval display and published projection. The local M149 bundle is isolated against M150 and merged with both UI layers. Combined synthetic receipt/expense/supplier balances verified; source package held pending authorized Backup ERP access and browser acceptance. No hosted mutation.
+
+### M153 Customer Center, 2026-12-23
+
+[Customer account release](docs/MISSIONS/M153_CUSTOMER_ACTIVITY.md) in custom/chinaplanetcustomercenter. Includes M152 credit handling, approved activity, clearing and customer net due. Verified locally. No data migrations or feature switch changes.

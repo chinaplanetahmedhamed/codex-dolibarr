@@ -402,12 +402,12 @@ function cpcc_mobile_balances($db, $context)
 
 function cpcc_mobile_invoice_rows($db, $context)
 {
-	$sql = "SELECT f.rowid,f.ref,f.datef,f.date_lim_reglement,f.fk_projet,f.fk_statut,f.paye,f.multicurrency_code,f.total_ttc,f.multicurrency_total_ttc,f.tms,COALESCE(pay.amount,0) AS paid_base,COALESCE(pay.multicurrency_amount,0) AS paid_multi,COALESCE(discount.amount,0) AS discount_base,COALESCE(discount.multicurrency_amount,0) AS discount_multi";
+	$sql = "SELECT f.rowid,f.ref,f.datef,f.date_lim_reglement,f.fk_projet,f.fk_statut,f.paye,f.multicurrency_code,f.total_ttc,f.multicurrency_total_ttc,f.tms,COALESCE(pay.amount,0) AS paid_base,COALESCE(pay.multicurrency_amount,0) AS paid_multi,COALESCE(discount.amount,0) AS discount_base,COALESCE(discount.multicurrency_amount,0) AS discount_multi,COALESCE(discount.line_amount,0) line_base,COALESCE(discount.line_multi,0) line_multi";
 	$sql .= " FROM ".MAIN_DB_PREFIX."facture f LEFT JOIN (SELECT pf.fk_facture,SUM(pf.amount) amount,SUM(pf.multicurrency_amount) multicurrency_amount FROM ".MAIN_DB_PREFIX."paiement_facture pf INNER JOIN ".MAIN_DB_PREFIX."paiement ppay ON ppay.rowid=pf.fk_paiement WHERE ".cpcc_financial_payment_status_sql('ppay')." GROUP BY pf.fk_facture) pay ON pay.fk_facture=f.rowid";
 	$sql .= " LEFT JOIN (".cpcc_financial_applied_credit_sql().") discount ON discount.fk_facture=f.rowid";
 	$sql .= " WHERE f.entity=".(int) $context['entity']." AND f.fk_soc=".(int) $context['socid']." AND f.fk_statut>0 AND f.type IN (0,1,5) ORDER BY f.datef DESC,f.rowid DESC";
 	$rows = cpcc_mobile_rows($db, cpcc_mobile_query_or_throw($db, $sql));
-	foreach ($rows as $row) { $multi = trim((string) $row->multicurrency_code) !== ''; $row->display_currency = $multi ? cpcc_mobile_currency($row->multicurrency_code) : cpcc_mobile_base_currency(); $amounts=cpcc_financial_invoice_amounts($multi?(float)$row->multicurrency_total_ttc:(float)$row->total_ttc,$multi?(float)$row->paid_multi:(float)$row->paid_base,$multi?(float)$row->discount_multi:(float)$row->discount_base); $row->display_total=$amounts['total'];$row->display_paid=$amounts['paid'];$row->display_remaining=$amounts['remaining']; }
+	foreach ($rows as $row) { $multi = trim((string) $row->multicurrency_code) !== ''; $row->display_currency = $multi ? cpcc_mobile_currency($row->multicurrency_code) : cpcc_mobile_base_currency(); $amounts=cpcc_financial_invoice_row_amounts($row, cpcc_mobile_base_currency()); $row->display_total=$amounts['total'];$row->display_paid=$amounts['paid'];$row->display_remaining=$amounts['remaining']; }
 	return $rows;
 }
 
