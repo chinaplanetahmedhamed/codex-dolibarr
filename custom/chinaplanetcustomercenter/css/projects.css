@@ -169,3 +169,73 @@ a.cpcc-project-tile:focus-visible { border-color: #16839a; }
 .cpcc-published-card summary{cursor:pointer;min-height:44px;padding-block:8px;line-height:1.5}
 .cpcc-published-card summary:focus-visible{outline:2px solid #16839a;outline-offset:3px;border-radius:4px}
 .cpcc-published-card-detail{display:grid;gap:.65rem;padding-block-start:.65rem;border-top:1px solid var(--stage-border)}
+
+/* Unified Customer Center button & card polish for My Projects */
+.cpcc-projects-page .cpcc-page-head,
+.cpcc-projects-page .cpcc-hero{border-radius:18px;box-shadow:0 14px 34px rgba(16,43,64,.16)}
+.cpcc-projects-page :is(.cpcc-card,.cpcc-project-card,.cpcc-project-summary){border:1px solid #d8e5ea;border-radius:16px;background:#fff;box-shadow:0 6px 20px rgba(24,59,77,.06);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.cpcc-projects-page :is(.cpcc-card,.cpcc-project-card):hover{border-color:#0e6277;box-shadow:0 12px 28px rgba(24,59,77,.12);transform:translateY(-2px)}
+.cpcc-projects-page :is(.button,a.button,button,.cpcc-project-actions a){display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-height:38px;padding:.45rem .95rem;border:1px solid #0e6277;border-radius:8px;background:#eef8fa;color:#0e6277!important;font-size:.86rem;font-weight:700;text-decoration:none!important;background-image:none!important;box-shadow:none!important;transition:background .15s ease,color .15s ease,border-color .15s ease}
+.cpcc-projects-page :is(.button,a.button,button,.cpcc-project-actions a):hover{background:#0e6277!important;color:#fff!important;border-color:#0e6277!important}
+.cpcc-projects-page :is(.cpcc-primary,button[type="submit"],input[type="submit"].button){background:#0e6277!important;border-color:#0e6277!important;color:#fff!important}
+.cpcc-projects-page :is(.cpcc-primary,button[type="submit"],input[type="submit"].button):hover{background:#0b4f61!important;border-color:#0b4f61!important}
+.cpcc-projects-page .cpcc-project-card a:not(.button){color:#0e6277;font-weight:700;text-decoration:underline;text-decoration-color:#b3d4de;text-underline-offset:.22em}
+.cpcc-projects-page .cpcc-project-card a:not(.button):hover{color:#094454;text-decoration-color:#094454}
+
+/* Modern Smart Board Project Cards for external customers */
+.cpcc-proj-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0 2rem}
+.cpcc-proj-card{display:flex;flex-direction:column;gap:.85rem;padding:1.25rem;border:1px solid #d8e5ea;border-top:4px solid #0e6277;border-radius:16px;background:#fff;box-shadow:0 8px 24px rgba(24,59,77,.07);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.cpcc-proj-card:hover{transform:translateY(-2px);border-color:#0e6277;box-shadow:0 14px 30px rgba(24,59,77,.12)}
+.cpcc-proj-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem}
+.cpcc-proj-head>div{display:grid;gap:.3rem;min-width:0}
+.cpcc-proj-title{font-size:1.1rem;font-weight:800;color:#102f49!important;text-decoration:none!important;line-height:1.35;overflow-wrap:anywhere}
+.cpcc-proj-title:hover{color:#0e6277!important;text-decoration:underline!important}
+.cpcc-proj-ref{display:inline-flex;align-self:flex-start;padding:.15rem .55rem;border-radius:999px;background:#eef6f9;color:#415f6f;font-size:.75rem;font-weight:700}
+.cpcc-proj-status{flex:0 0 auto;display:inline-flex;align-items:center;padding:.24rem .7rem;border-radius:999px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.cpcc-proj-status.is-active{background:#e6f4f7;color:#0e6277}
+.cpcc-proj-status.is-done{background:#e6f5ec;color:#156d3d}
+.cpcc-proj-status.is-draft{background:#eef2f5;color:#536875}
+.cpcc-proj-desc{margin:0;color:#526b78;font-size:.9rem;line-height:1.5}
+.cpcc-proj-meta{display:flex;flex-wrap:wrap;gap:.5rem 1rem;color:#4f6875;font-size:.83rem;font-weight:600}
+.cpcc-proj-meta span{display:inline-flex;align-items:center;gap:.35rem}
+.cpcc-proj-meta i{color:#0e6277}
+.cpcc-proj-progress{display:grid;gap:.35rem}
+.cpcc-proj-prog-head{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;font-weight:700;color:#4f6875}
+.cpcc-proj-prog-head b{color:#102f49;font-variant-numeric:tabular-nums}
+.cpcc-proj-prog-track{height:10px;border-radius:999px;background:#ecf2f5;overflow:hidden}
+.cpcc-proj-prog-track>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#12839e,#0e6277);transition:width .6s ease}
+.cpcc-proj-prog-track>i.is-done{background:linear-gradient(90deg,#1b9e5a,#157a49)}
+.cpcc-proj-prog-track>i.is-draft{background:#94a8b3}
+.cpcc-proj-actions{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:auto;padding-top:.75rem;border-top:1px solid #e6edf0}
+.cpcc-proj-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:38px;padding:.45rem .95rem;border:1px solid #b9d5de;border-radius:8px;background:#eef8fa;color:#0e6277!important;font-size:.84rem;font-weight:700;text-decoration:none!important}
+.cpcc-proj-btn:hover{background:#dcf0f4}
+.cpcc-proj-btn.is-primary{background:#0e6277;border-color:#0e6277;color:#fff!important}
+.cpcc-proj-btn.is-primary:hover{background:#0b4f61;border-color:#0b4f61}
+.cpcc-proj-empty{display:grid;justify-items:center;gap:.4rem;padding:2.5rem 1.5rem;border:1px dashed #c7dce3;border-radius:16px;background:#f8fbfc;color:#4f6875;text-align:center}
+.cpcc-proj-empty i{font-size:2rem;color:#7f9aa6}
+@media(max-width:780px){.cpcc-proj-grid{grid-template-columns:1fr}}
+
+/* Smart Board redesign for cpcc_render_customer_projects() (.cpcc-project-tiles / .cpcc-project-view-cards) */
+.cpcc-projects-page{max-width:1280px!important;margin-inline:auto!important;padding-bottom:2.5rem!important}
+.cpcc-projects-page>.cpcc-section-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 1.25rem!important;padding:1.75rem 2rem!important;border-radius:18px;background:linear-gradient(135deg,#0c2841,#14546d);color:#fff;box-shadow:0 14px 34px rgba(16,43,64,.16)}
+.cpcc-projects-page>.cpcc-section-head h1{margin:0;color:#fff!important;font-size:clamp(1.45rem,3vw,2.05rem);display:flex;align-items:center;gap:.55rem}
+.cpcc-projects-page .cpcc-project-view-cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:1rem!important;margin:0 0 1.35rem!important}
+.cpcc-projects-page .cpcc-project-view{display:flex!important;flex-direction:column;gap:.25rem;padding:1.15rem 1.35rem!important;border:1px solid #d8e5ea!important;border-top:4px solid #94a8b3!important;border-radius:14px!important;background:#fff!important;box-shadow:0 6px 18px rgba(24,59,77,.06)!important;text-decoration:none!important;color:#102f49!important;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.cpcc-projects-page .cpcc-project-view:first-child{border-top-color:#157a49!important}
+.cpcc-projects-page .cpcc-project-view.active{background:#f0f9fb!important;border-color:#0e6277!important;border-top-color:#0e6277!important;box-shadow:0 10px 24px rgba(14,98,119,.14)!important}
+.cpcc-projects-page .cpcc-project-view:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(24,59,77,.12)!important}
+.cpcc-projects-page .cpcc-project-view span{font-size:.9rem;font-weight:700;color:#4f6875}
+.cpcc-projects-page .cpcc-project-view strong{font-size:1.75rem;color:#102f49;font-variant-numeric:tabular-nums}
+.cpcc-projects-page .cpcc-project-tiles{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:1rem!important}
+.cpcc-projects-page a.cpcc-project-tile{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:.55rem!important;padding:1.35rem!important;border:1px solid #d8e5ea!important;border-top:4px solid #0e6277!important;border-radius:16px!important;background:#fff!important;box-shadow:0 8px 24px rgba(24,59,77,.06)!important;text-decoration:none!important;color:#102f49!important;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.cpcc-projects-page a.cpcc-project-tile:hover{transform:translateY(-3px);border-color:#0e6277!important;box-shadow:0 14px 30px rgba(24,59,77,.13)!important}
+.cpcc-projects-page a.cpcc-project-tile>strong{font-size:1.18rem;color:#102f49!important;line-height:1.35}
+.cpcc-projects-page a.cpcc-project-tile>small,.cpcc-projects-page a.cpcc-project-tile>span{font-size:.86rem;color:#526b78}
+.cpcc-projects-page a.cpcc-project-tile>*:last-child{margin-top:.55rem!important;display:inline-flex!important;align-items:center;gap:.35rem;padding:.45rem 1rem!important;border-radius:8px!important;background:#0e6277!important;color:#fff!important;font-size:.84rem!important;font-weight:700!important}
+.cpcc-projects-page a.cpcc-project-tile:hover>*:last-child{background:#0b4f61!important}
+.cpcc-projects-page .cpcc-project-heading{padding:1.5rem 1.75rem!important;margin:0 0 1.25rem!important;border-radius:16px;background:linear-gradient(135deg,#0c2841,#14546d);color:#fff;box-shadow:0 12px 28px rgba(16,43,64,.14);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
+.cpcc-projects-page .cpcc-project-heading h1{margin:0;color:#fff!important}
+.cpcc-projects-page .cpcc-project-heading .cpcc-project-statement{background:#d9a52e!important;border-color:#d9a52e!important;color:#102536!important;border-radius:9px!important;font-weight:800!important;padding:.55rem 1.1rem!important}
+.cpcc-projects-page .cpcc-project-back{display:inline-flex;align-items:center;gap:.35rem;margin-bottom:.75rem;padding:.4rem .85rem;border:1px solid #c2dce4;border-radius:999px;background:#eef8fa;color:#0e6277!important;font-weight:700;text-decoration:none!important}
+.cpcc-projects-page .cpcc-project-board-stage{border:1px solid #d8e5ea;border-radius:14px;background:#f4f8fa;padding:1rem}
+@media(max-width:760px){.cpcc-projects-page .cpcc-project-view-cards,.cpcc-projects-page .cpcc-project-tiles{grid-template-columns:1fr!important}.cpcc-projects-page>.cpcc-section-head{padding:1.25rem!important}}

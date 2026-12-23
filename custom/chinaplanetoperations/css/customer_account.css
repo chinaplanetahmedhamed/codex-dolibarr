@@ -209,3 +209,27 @@
 
 #cpo-account .account-supplier-label{display:block;color:var(--account-muted);margin-block-start:3px}
 #cpo-account .account-supplier-field{grid-column:1/-1}
+
+@media screen {
+ #cpo-account .account-quick{display:flex;flex-wrap:wrap;gap:10px;margin-block:14px}
+ #cpo-account.account-ui .account-quick button{min-height:44px;padding:8px 16px;border-radius:10px;color:white;background:#4f46e5;border:none}
+ #cpo-account.account-ui .account-quick .account-pay{color:var(--account-text);border:1px solid var(--account-line);background:var(--account-panel)}
+ #cpo-account .account-sales{min-width:0;margin:18px 0}
+ #cpo-account .account-sales h2{font-size:18px;margin:12px 0}
+ #cpo-account .account-sales p{font-size:13px;color:var(--account-muted)}
+ #cpo-account .account-sales bdi{white-space:nowrap}
+ #cpo-account .account-sales .account-table{min-width:550px}
+}
+@media print{#cpo-account .account-quick{display:none}}
+@media screen {
+ #cpo-account .account-project-filter{display:grid;gap:6px;max-width:min(420px,100%);margin-block:12px;font-size:14px}
+ #cpo-account .account-project-filter select{min-width:0;width:100%;max-width:100%;text-overflow:ellipsis}
+}
+@media screen and (max-width:700px) {
+ #cpo-account .account-sales :is(table,tbody,tr){display:block;min-width:0!important;width:100%}
+ #cpo-account .account-sales thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #cpo-account .account-sales td{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:10px;white-space:normal}
+ #cpo-account .account-sales td::before{content:attr(data-label);color:var(--account-muted);font-size:13px}
+ #cpo-account .account-sales tr+tr{border-block-start:3px solid var(--account-line)}
+}
+@media print{#cpo-account .account-project-filter{display:none}}

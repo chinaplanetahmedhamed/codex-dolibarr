@@ -62,15 +62,16 @@ llxHeader('', 'Projects / المشاريع', '', '', 0, 0,
 if($is_external) cpcc_portal_navigation($user, 'projects');
 else cpcc_admin_shell_open('portal','Projects / المشاريع','كل مشاريع العملاء والمشاريع النشطة في عرض واحد','fa-project-diagram',array('socid'=>$socid));
 
-print '<main class="cpcc-dashboard cpcc-projects-page" dir="rtl">';
+$page_is_ar = cpcc_portal_is_arabic();
+print '<main class="cpcc-dashboard cpcc-projects-page" dir="'.($page_is_ar ? 'rtl' : 'ltr').'">';
 print '<header class="cpcc-page-head"><div>';
-print '<span class="cpcc-eyebrow">CUSTOMER PROJECTS</span>';
-print '<h1>المشاريع / Projects</h1>';
-print '<p>تابع حالة مشاريعك وتواريخها وتفاصيلها ونسبة التقدم في مكان واحد. / Follow project status, dates, details, and progress in one place.</p>';
+print '<span class="cpcc-eyebrow">'.($page_is_ar ? 'مشاريع العميل' : 'CUSTOMER PROJECTS').'</span>';
+print '<h1><i class="fas fa-project-diagram" aria-hidden="true"></i> '.($page_is_ar ? 'مشاريعي' : 'My Projects').'</h1>';
+print '<p>'.($page_is_ar ? 'تابع حالة مشاريعك وتواريخها وتفاصيلها ونسبة التقدم في مكان واحد.' : 'Follow project status, dates, details, and progress in one place.').'</p>';
 print '</div></header>';
 print '<nav class="cpcc-project-view-cards" aria-label="Project views">';
-print '<a class="cpcc-project-view'.($statusFilter === 'active' ? ' active' : '').'" href="'.dol_escape_htmltag($activeProjectsUrl).'"><span>المشاريع النشطة</span><strong>'.(int)$projectsActive.'</strong><small>Active projects</small></a>';
-print '<a class="cpcc-project-view'.($statusFilter !== 'active' ? ' active' : '').'" href="'.dol_escape_htmltag($allProjectsUrl).'"><span>كل المشاريع</span><strong>'.(int)$projectsTotal.'</strong><small>All projects</small></a>';
+print '<a class="cpcc-project-view'.($statusFilter === 'active' ? ' active' : '').'" href="'.dol_escape_htmltag($activeProjectsUrl).'"><span>'.($page_is_ar ? 'المشاريع النشطة' : 'Active projects').'</span><strong>'.(int)$projectsActive.'</strong><small><i class="fas fa-bolt" aria-hidden="true"></i> '.($page_is_ar ? 'قيد التنفيذ حالياً' : 'Currently active').'</small></a>';
+print '<a class="cpcc-project-view'.($statusFilter !== 'active' ? ' active' : '').'" href="'.dol_escape_htmltag($allProjectsUrl).'"><span>'.($page_is_ar ? 'كل المشاريع' : 'All projects').'</span><strong>'.(int)$projectsTotal.'</strong><small><i class="fas fa-layer-group" aria-hidden="true"></i> '.($page_is_ar ? 'كامل السجل' : 'Full history').'</small></a>';
 print '</nav>';
 
 if ($is_external && $socid <= 0) {
@@ -161,72 +162,78 @@ if ($is_external && $socid <= 0) {
         }
     }
 
-    print '<table class="noborder centpercent">';
-    print '<tr class="liste_titre">';
     if ($is_external) {
-        print '<th>المشروع / Project</th><th>الحالة / Status</th><th>التواريخ / Dates</th><th>التفاصيل / Details</th><th>التقدم / Progress</th>';
-    } else {
-        print '<th>Project</th><th>Customer</th><th>Status</th><th>Dates</th><th>Tasks</th><th>Details</th><th>Kanban sync</th><th>Progress</th>';
-    }
-    print '</tr>';
-
-    if (empty($rows)) {
-        print '<tr><td colspan="'.($is_external ? '5' : '8').'" class="center opacitymedium">لا توجد مشاريع / No projects found.</td></tr>';
-    } else {
-        foreach ($rows as $row) {
-            $projection = null;
-            if ($is_external) {
+        if (empty($rows)) {
+            print '<div class="cpcc-proj-empty"><i class="fas fa-folder-open" aria-hidden="true"></i><strong>'.($page_is_ar ? 'لا توجد مشاريع' : 'No projects found').'</strong><small>'.($page_is_ar ? 'ستظهر مشاريعك هنا بمجرد إضافتها.' : 'Your projects will appear here once added.').'</small></div>';
+        } else {
+            print '<section class="cpcc-proj-grid">';
+            foreach ($rows as $row) {
                 $currency = cpcc_financial_currency(!empty($conf->currency) ? $conf->currency : 'USD');
                 $projection = cpcc_project_lifecycle_projection(cpcc_project_lifecycle($db, (int) $row->fk_soc, (int) $row->rowid, $currency, (int) $conf->entity));
-                $statusLabel = !empty($projection['completed']) ? 'مكتمل / Completed' : ((int) $row->status <= 0 ? 'مسودة / Draft' : 'قيد التنفيذ / In progress');
-            } else {
-                $statusLabel = cpcc_project_status_label($row->status);
+                $isDone = !empty($projection['completed']);
+                $isDraft = (int) $row->status <= 0;
+                $statusClass = $isDone ? 'is-done' : ($isDraft ? 'is-draft' : 'is-active');
+                $statusLabel = $isDone ? ($page_is_ar ? 'مكتمل' : 'Completed') : ($isDraft ? ($page_is_ar ? 'مسودة' : 'Draft') : ($page_is_ar ? 'قيد التنفيذ' : 'In progress'));
+                $progress = max(0, min(100, (int) $projection['progress_percent']));
+                $pRef = trim((string) $row->ref);
+                $pTitle = trim((string) ($row->title ?: $pRef));
+                $showRefSub = ($pRef !== '' && $pRef !== $pTitle);
+                $dateParts = array();
+                if (!empty($row->dateo)) $dateParts[] = ($page_is_ar ? 'البداية: ' : 'Start: ').cpcc_portal_date($row->dateo);
+                if (!empty($row->datee)) $dateParts[] = ($page_is_ar ? 'النهاية: ' : 'End: ').cpcc_portal_date($row->datee);
+                if (empty($dateParts) && !empty($row->datec)) $dateParts[] = ($page_is_ar ? 'أُنشئ: ' : 'Created: ').cpcc_portal_date($row->datec);
+                $taskCount = !empty($row->nb_tasks) ? (int) $row->nb_tasks : 0;
+                $projectUrl = dol_buildpath('/chinaplanetcustomercenter/project.php', 1).'?id='.(int) $row->rowid;
+                $statementUrl = dol_buildpath('/chinaplanetcustomercenter/balance.php', 1).'?projectid='.(int) $row->rowid;
+                print '<article class="cpcc-proj-card">';
+                print '<header class="cpcc-proj-head"><div><a class="cpcc-proj-title" href="'.dol_escape_htmltag($projectUrl).'"><bdi>'.dol_escape_htmltag($pTitle).'</bdi></a>'.($showRefSub ? '<span class="cpcc-proj-ref"><bdi>'.dol_escape_htmltag($pRef).'</bdi></span>' : '').'</div><span class="cpcc-proj-status '.$statusClass.'">'.$statusLabel.'</span></header>';
+                if (!empty($row->description)) print '<p class="cpcc-proj-desc"><bdi dir="auto">'.dol_escape_htmltag(dol_trunc($row->description, 140)).'</bdi></p>';
+                print '<div class="cpcc-proj-meta">';
+                if (!empty($dateParts)) print '<span><i class="fas fa-calendar-alt" aria-hidden="true"></i> '.dol_escape_htmltag(implode(' · ', $dateParts)).'</span>';
+                print '<span><i class="fas fa-tasks" aria-hidden="true"></i> '.($page_is_ar ? $taskCount.' مهام' : $taskCount.' task(s)').'</span>';
+                print '</div>';
+                print '<div class="cpcc-proj-progress"><div class="cpcc-proj-prog-head"><span>'.($page_is_ar ? 'نسبة التقدم' : 'Progress').'</span><b>'.$progress.'%</b></div><div class="cpcc-proj-prog-track"><i class="'.$statusClass.'" style="width:'.$progress.'%"></i></div></div>';
+                print '<footer class="cpcc-proj-actions">';
+                print '<a class="cpcc-proj-btn is-primary" href="'.dol_escape_htmltag($projectUrl).'"><i class="fas fa-folder-open" aria-hidden="true"></i> '.($page_is_ar ? 'فتح المشروع' : 'Open project').'</a>';
+                print '<a class="cpcc-proj-btn" href="'.dol_escape_htmltag($statementUrl).'"><i class="fas fa-wallet" aria-hidden="true"></i> '.($page_is_ar ? 'كشف الحساب' : 'Statement').'</a>';
+                print '</footer></article>';
             }
-            $dateRange = array();
-            if (!empty($row->dateo)) $dateRange[] = 'Start '.cpcc_portal_date($row->dateo);
-            if (!empty($row->datee)) $dateRange[] = 'End '.cpcc_portal_date($row->datee);
-            if (empty($dateRange) && !empty($row->datec)) $dateRange[] = 'Created '.cpcc_portal_date($row->datec);
-            $taskCount = !empty($row->nb_tasks) ? (int) $row->nb_tasks : 0;
-            $details = array();
-            if (!empty($row->description)) $details[] = dol_trunc($row->description, 120);
-            if (!$is_external && !empty($row->card_id)) {
-                $details[] = 'Kanban: '.dol_escape_htmltag($row->card_title ?: 'card');
-            }
-
-            $cardLabel = '-';
-            if (!empty($row->card_id)) {
-                $cardLabel = 'Card #'.(int) $row->card_id;
-                if (!empty($row->column_label)) {
-                    $cardLabel .= ' / '.dol_escape_htmltag($row->column_label);
-                }
-            } elseif (!$is_external && $canadmin) {
-                $cardLabel = 'Missing - will be created on sync';
-            }
-
-            if ($is_external) $progress = (int) $projection['progress_percent'];
-            elseif (!empty($row->card_progress)) $progress = (int) $row->card_progress;
-            else $progress = (int) $row->status === 2 ? 100 : ((int) $row->status === 1 ? 55 : 5);
-
-            print '<tr>';
-            print '<td>';
-            $projectUrl = dol_buildpath('/chinaplanetcustomercenter/project.php', 1).'?id='.(int) $row->rowid.(!$is_external?'&socid='.(int)$socid:'');
-            print '<strong><a href="'.dol_escape_htmltag($projectUrl).'">'.dol_escape_htmltag($row->ref).'</a></strong><br>';
-            print dol_escape_htmltag($row->title ?: '');
-            if (!$is_external && !empty($row->rowid) && $user->hasRight('projet', 'lire')) {
-                print '<br><a target="_blank" rel="noopener" href="'.dol_buildpath('/projet/card.php', 1).'?id='.(int) $row->rowid.'">Vision Advanced / السجل المتقدم ↗</a>';
-            }
-            print '</td>';
-            if (!$is_external) print '<td>'.dol_escape_htmltag($row->customer_name ?: '-').'</td>';
-            print '<td>'.$statusLabel.'</td>';
-            print '<td>'.(!empty($dateRange) ? implode('<br>', $dateRange) : '-').'</td>';
-            if (!$is_external) print '<td>'.(int) $taskCount.'</td>';
-            print '<td>'.(!empty($details) ? implode('<br>', array_map('dol_escape_htmltag', $details)) : '-').'</td>';
-            if (!$is_external) print '<td>'.$cardLabel.'</td>';
-            print '<td>'.(int) $progress.'%</td>';
-            print '</tr>';
+            print '</section>';
         }
+    } else {
+        print '<table class="noborder centpercent">';
+        print '<tr class="liste_titre"><th>Project</th><th>Customer</th><th>Status</th><th>Dates</th><th>Tasks</th><th>Details</th><th>Kanban sync</th><th>Progress</th></tr>';
+        if (empty($rows)) {
+            print '<tr><td colspan="8" class="center opacitymedium">لا توجد مشاريع / No projects found.</td></tr>';
+        } else {
+            foreach ($rows as $row) {
+                $statusLabel = cpcc_project_status_label($row->status);
+                $dateRange = array();
+                if (!empty($row->dateo)) $dateRange[] = 'Start '.cpcc_portal_date($row->dateo);
+                if (!empty($row->datee)) $dateRange[] = 'End '.cpcc_portal_date($row->datee);
+                if (empty($dateRange) && !empty($row->datec)) $dateRange[] = 'Created '.cpcc_portal_date($row->datec);
+                $taskCount = !empty($row->nb_tasks) ? (int) $row->nb_tasks : 0;
+                $details = array();
+                if (!empty($row->description)) $details[] = dol_trunc($row->description, 120);
+                if (!empty($row->card_id)) $details[] = 'Kanban: '.dol_escape_htmltag($row->card_title ?: 'card');
+                $cardLabel = '-';
+                if (!empty($row->card_id)) {
+                    $cardLabel = 'Card #'.(int) $row->card_id;
+                    if (!empty($row->column_label)) $cardLabel .= ' / '.dol_escape_htmltag($row->column_label);
+                } elseif ($canadmin) {
+                    $cardLabel = 'Missing - will be created on sync';
+                }
+                $progress = !empty($row->card_progress) ? (int) $row->card_progress : ((int) $row->status === 2 ? 100 : ((int) $row->status === 1 ? 55 : 5));
+                $projectUrl = dol_buildpath('/chinaplanetcustomercenter/project.php', 1).'?id='.(int) $row->rowid.'&socid='.(int) $socid;
+                print '<tr><td><strong><a href="'.dol_escape_htmltag($projectUrl).'">'.dol_escape_htmltag($row->ref).'</a></strong><br>'.dol_escape_htmltag($row->title ?: '');
+                if (!empty($row->rowid) && $user->hasRight('projet', 'lire')) {
+                    print '<br><a target="_blank" rel="noopener" href="'.dol_buildpath('/projet/card.php', 1).'?id='.(int) $row->rowid.'">Vision Advanced / السجل المتقدم ↗</a>';
+                }
+                print '</td><td>'.dol_escape_htmltag($row->customer_name ?: '-').'</td><td>'.$statusLabel.'</td><td>'.(!empty($dateRange) ? implode('<br>', $dateRange) : '-').'</td><td>'.(int) $taskCount.'</td><td>'.(!empty($details) ? implode('<br>', array_map('dol_escape_htmltag', $details)) : '-').'</td><td>'.$cardLabel.'</td><td>'.(int) $progress.'%</td></tr>';
+            }
+        }
+        print '</table>';
     }
-    print '</table>';
 }
 
 print '</main>';

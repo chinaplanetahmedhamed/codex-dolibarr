@@ -7,18 +7,27 @@ $shell = file_get_contents($root.'/custom/chinaplanetcustomercenter/lib/admin_sh
 $css = file_get_contents($root.'/custom/chinaplanetoperations/css/operations.css');
 
 $checks = array(
-    'workspace requires authenticated operations read' => "cpo_require(\$user, 'read')",
+    'workspace requires permitted operations or task access' => "if (!cpo_can(\$user, 'read') && !cpo_task_can_open(\$db, \$user)) accessforbidden();",
+    'customers require native rights' => "if (!\$canReadCustomers && in_array(\$view, array('customers', 'customer'), true)) accessforbidden();",
+    'task listing requires task access' => 'if ($taskAuth->canOpenBoard()) $myTasks =',
+    'manager restricted to admins' => "if (!\$canManage && \$view === 'manager') \$view = 'my';",
     'employee tasks reuse scoped task service' => "listTasks(array('view'=>'my'))",
     'customer lookup is entity scoped' => 'WHERE s.entity=".$entity." AND s.status=1 AND s.client>0',
     'customer operation drill-down is scoped' => "search(array('socid'=>\$socid))",
     'native order field matches current schema' => 'SELECT rowid,ref,fk_statut,total_ht,date_commande',
-    'prototype-only actions are called out' => 'الحوالات والتخصيص ودفع المورد وCargoX وDHL',
+    'guided operation launch requires write permission' => "if (\$canCreateOperation && in_array(\$view, array('manager', 'my'), true))",
     'workspace never imports prototype assets' => 'daily-work-demo',
 );
 foreach ($checks as $label=>$needle) {
     $present = strpos($workspace, $needle) !== false;
     if ($label === 'workspace never imports prototype assets') $present = !$present;
     if (!$present) {fwrite(STDERR, "FAIL $label\n"); exit(1);}
+}
+
+// Phase 1 used a text notice. The current workspace offers only implemented operation types.
+preg_match_all('~href="operations/edit\.php\?service_type=([^"]+)"~', $workspace, $launchTypes);
+if ($launchTypes[1] !== ['order','sourcing','purchasing','quality_control','shipping_booking','customs']) {
+    fwrite(STDERR, "FAIL workspace operation shortcuts\n"); exit(1);
 }
 
 $editChecks = array(

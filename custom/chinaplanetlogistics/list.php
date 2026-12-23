@@ -72,11 +72,12 @@ if ($canwrite) {
 
 if (!$is_external) cpcc_admin_shell_open('shipments', 'Shipment List / قائمة الشحنات', 'البحث في الحاويات وبوالص الشحن ومواعيد الوصول', 'fa-list', array('socid'=>$socid));
 
-print '<main class="cpcc-dashboard cpcc-shipments-page" dir="rtl">';
+$page_is_ar = function_exists('cpcc_portal_is_arabic') ? cpcc_portal_is_arabic() : false;
+print '<main class="cpcc-dashboard cpcc-shipments-page" dir="'.($page_is_ar ? 'rtl' : 'ltr').'">';
 print '<header class="cpcc-page-head"><div>';
-print '<span class="cpcc-eyebrow">SHIPMENT TRACKING</span>';
-print '<h1>الشحنات / Shipments</h1>';
-print '<p>تابع حالة الشحنة ومواعيد الوصول والوقت الحر من مكان واحد. / Track shipment status, arrival dates, and free time in one place.</p>';
+print '<span class="cpcc-eyebrow">'.($page_is_ar ? 'تتبع الشحنات' : 'SHIPMENT TRACKING').'</span>';
+print '<h1>'.($page_is_ar ? 'الشحنات' : 'Shipments').'</h1>';
+print '<p>'.($page_is_ar ? 'تابع حالة الشحنة ومواعيد الوصول والوقت الحر من مكان واحد.' : 'Track shipment status, arrival dates, and free time in one place.').'</p>';
 print '</div></header>';
 print '<form class="cpl-shipment-filter-form" method="GET" action="'.$_SERVER["PHP_SELF"].'">';
 print '<div class="cpl-filter-grid" aria-label="Shipment filters / فلاتر الشحنات">';
@@ -160,10 +161,17 @@ if ($resql) {
         $eta_color = cpl_color_list($eta_days);
         $free_color = cpl_color_list($ft_days);
 
+        $is_arrived_status = in_array((int) $obj->fk_statut, array_map('intval', explode(',', chinaplanetlogistics_status_sql_list('arrived'))), true);
+        $project_label = '-';
+        if (!empty($obj->project_ref)) {
+            $project_label = (!empty($obj->project_title) && trim($obj->project_title) !== trim($obj->project_ref))
+                ? $obj->project_ref.' - '.$obj->project_title
+                : $obj->project_ref;
+        }
         $cardurl = dol_buildpath('/chinaplanetlogistics/card.php', 1).'?id='.(int) $obj->rowid;
         print '<tr class="oddeven">';
-        print '<td><b>'.dol_escape_htmltag($obj->container_no).'</b></td>';
-        print '<td>'.dol_escape_htmltag($obj->bl_no).'</td>';
+        print '<td><b>'.($obj->container_no !== '' && $obj->container_no !== null ? dol_escape_htmltag($obj->container_no) : '<span class="opacitymedium">—</span>').'</b></td>';
+        print '<td>'.($obj->bl_no !== '' && $obj->bl_no !== null ? dol_escape_htmltag($obj->bl_no) : '<span class="opacitymedium">—</span>').'</td>';
         print '<td>';
         if ($is_external) {
             $trackLabel = $langs->trans('CPLTrackShipment');
@@ -177,12 +185,21 @@ if ($resql) {
         }
         print '</td>';
         if (!$is_external) print '<td>'.dol_escape_htmltag($obj->customer_name).'</td>';
-        print '<td>'.($obj->project_ref ? dol_escape_htmltag($obj->project_ref).' - '.dol_escape_htmltag($obj->project_title) : '-').'</td>';
-        print '<td>'.($obj->date_eta && $obj->date_eta != '0000-00-00' ? $obj->date_eta : '-').'</td>';
-        print '<td class="center"><span style="display:inline-block;min-width:55px;padding:4px 8px;border-radius:12px;color:#fff;font-weight:bold;background:'.$eta_color.';">'.($eta_days !== null ? ($eta_days < 0 ? 'Arrived' : $eta_days.'d') : '-').'</span></td>';
-        print '<td>'.($obj->freetime_end && $obj->freetime_end != '0000-00-00' ? $obj->freetime_end : '-').'</td>';
-        print '<td class="center"><span style="display:inline-block;min-width:55px;padding:4px 8px;border-radius:12px;color:#fff;font-weight:bold;background:'.$free_color.';">'.($ft_days !== null ? $ft_days.'d' : '-').'</span></td>';
-        print '<td>'.dol_escape_htmltag(chinaplanetlogistics_status_label($obj->fk_statut)).'</td>';
+        print '<td>'.($project_label !== '-' ? '<bdi>'.dol_escape_htmltag($project_label).'</bdi>' : '<span class="opacitymedium">—</span>').'</td>';
+        print '<td class="nowrap">'.($obj->date_eta && $obj->date_eta != '0000-00-00' ? '<bdi>'.dol_escape_htmltag($obj->date_eta).'</bdi>' : '<span class="opacitymedium">—</span>').'</td>';
+        if ($is_arrived_status) {
+            $arrival_html = '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:.82rem;font-weight:700;background:#e6f5ec;color:#156d3d;white-space:nowrap;">Arrived / وصلت</span>';
+        } elseif ($eta_days !== null && $eta_days < 0) {
+            $arrival_html = '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:.8rem;font-weight:700;background:#fff4d8;color:#8a5a00;border:1px solid #f0d48a;white-space:nowrap;" title="ETA passed '.abs($eta_days).'d ago; arrival not confirmed">ETA passed ('.abs($eta_days).'d)</span>';
+        } elseif ($eta_days !== null) {
+            $arrival_html = '<span style="display:inline-block;min-width:52px;padding:4px 8px;border-radius:999px;color:#fff;font-weight:700;background:'.$eta_color.';white-space:nowrap;">'.$eta_days.'d</span>';
+        } else {
+            $arrival_html = '<span class="opacitymedium">—</span>';
+        }
+        print '<td class="center">'.$arrival_html.'</td>';
+        print '<td class="nowrap">'.($obj->freetime_end && $obj->freetime_end != '0000-00-00' ? '<bdi>'.dol_escape_htmltag($obj->freetime_end).'</bdi>' : '<span class="opacitymedium">—</span>').'</td>';
+        print '<td class="center">'.($ft_days !== null ? '<span style="display:inline-block;min-width:52px;padding:4px 8px;border-radius:999px;color:#fff;font-weight:700;background:'.$free_color.';white-space:nowrap;">'.$ft_days.'d</span>' : '<span class="opacitymedium">—</span>').'</td>';
+        print '<td class="nowrap">'.dol_escape_htmltag(chinaplanetlogistics_status_label($obj->fk_statut)).'</td>';
         if (!$is_external) {
             print '<td class="center nowrap">';
             print '<a class="marginrightonly" href="'.$cardurl.'" title="Open shipment"><span class="fas fa-eye"></span></a>';

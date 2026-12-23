@@ -279,3 +279,6 @@ CPLLoadingMediaServerLimit=The server rejected the file size.
 CPLLoadingMediaComplete=Batch finished. Check each file result below.
 CPLLoadingMediaOutcomeUnknown=Upload outcome needs review. Refresh shipment files before retrying.
 CPLLoadingMediaRejected=Upload rejected. Check file type, size and shipment access.
+CPLStateInferred=Inferred from current status · no dated event
+CPLRecordedEvent=Recorded event
+CPLRecordedShipmentField=Date recorded on shipment

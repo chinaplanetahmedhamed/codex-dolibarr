@@ -47,3 +47,5 @@ html,body{max-width:100%;overflow-x:hidden}
 .cpl-loading-media [hidden]{display:none}
 .cpl-loading-media [role="status"],.cpl-loading-media li{overflow-wrap:anywhere}
 .cpl-loading-media ul:empty{display:none}
+
+.cpl-timeline .is-inferred .cpl-timeline-marker{background:#fff;color:var(--cpl-muted);box-shadow:0 0 0 2px var(--cpl-line)}.cpl-timeline .is-inferred .cpl-state-text{color:var(--cpl-muted);font-weight:600}

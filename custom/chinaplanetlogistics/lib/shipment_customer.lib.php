@@ -377,18 +377,25 @@ function cpl_public_datetime($value, $format = 'dayhour')
 {
     if (empty($value)) return '';
     $timestamp = is_numeric($value) ? (int) $value : strtotime((string) $value);
-    return $timestamp > 0 ? dol_print_date($timestamp, $format) : '';
+    if ($timestamp <= 0) return '';
+    if ($format === 'day') return date('d M Y', $timestamp);
+    if ($format === 'dayhour') return date('d M Y H:i', $timestamp);
+    return date('d M Y H:i', $timestamp);
 }
 
 function cpl_timeline_rows($shipment, $events)
 {
     $actualByMilestone = array();
+    $recordedByMilestone = array();
     $transshipments = array();
     foreach ($events as $event) {
         if ($event->event_type === 'transshipment') {
             $transshipments[] = $event;
-        } elseif (!empty($event->actual_at)) {
-            $actualByMilestone[$event->milestone_code] = $event->actual_at;
+        } else {
+            if (!empty($event->actual_at)) $actualByMilestone[$event->milestone_code] = $event->actual_at;
+            if (!empty($event->actual_at) || ($event->event_type === 'status_changed' && !empty($event->event_at))) {
+                $recordedByMilestone[$event->milestone_code] = $event;
+            }
         }
     }
 
@@ -410,7 +417,10 @@ function cpl_timeline_rows($shipment, $events)
         $state = $index < $currentIndex ? 'complete' : ($index === $currentIndex ? 'current' : ($index === $currentIndex + 1 ? 'next' : 'planned'));
         $actual = isset($actualByMilestone[$code]) ? $actualByMilestone[$code] : '';
         if (($code === 'departed' || $code === 'arrived') && $index <= $currentIndex && empty($actual)) $state = 'unconfirmed';
-        $rows[] = array('code'=>$code, 'state'=>$state, 'current'=>$index === $currentIndex, 'actual'=>$actual, 'planned'=>isset($plannedByMilestone[$code]) ? $plannedByMilestone[$code] : '', 'events'=>$code === 'transshipment' ? $transshipments : array());
+        // A later lifecycle status is not evidence that a skipped milestone was recorded.
+        $recorded = isset($recordedByMilestone[$code]) ? $recordedByMilestone[$code] : null;
+        $evidence = $recorded || ($code === 'transshipment' && !empty($transshipments)) ? 'event' : (!empty($actual) ? 'shipment_record' : ($state === 'complete' ? 'inferred' : ''));
+        $rows[] = array('code'=>$code, 'state'=>$state, 'current'=>$index === $currentIndex, 'actual'=>$actual, 'planned'=>isset($plannedByMilestone[$code]) ? $plannedByMilestone[$code] : '', 'events'=>$code === 'transshipment' ? $transshipments : array(), 'evidence'=>$evidence, 'source_type'=>$recorded && !empty($recorded->source_type) ? $recorded->source_type : '', 'recorded_at'=>$recorded && !empty($recorded->event_at) ? $recorded->event_at : '');
     }
     return $rows;
 }
@@ -502,10 +512,21 @@ function cpl_render_shipment_command_center($db, $shipment, $context)
     foreach ($timeline as $step) {
         $stateKeys = array('complete'=>'CPLStateComplete','current'=>'CPLStateCurrent','next'=>'CPLStateNext','planned'=>'CPLStatePlanned','unconfirmed'=>'CPLStateUnconfirmed');
         $stateText = $langs->trans(isset($stateKeys[$step['state']]) ? $stateKeys[$step['state']] : 'CPLStatePlanned');
+        $displayState = $step['state'];
+        if ($step['evidence'] === 'inferred') {
+            $displayState = 'inferred';
+            $stateText = $langs->trans('CPLStateInferred');
+        }
         $markerIcon = !empty($step['current']) ? 'fa-ship' : cpl_milestone_icon($step['code']);
-        print '<li class="is-'.dol_escape_htmltag($step['state']).'"'.(!empty($step['current']) ? ' aria-current="step"' : '').'><span class="cpl-timeline-marker" aria-hidden="true"><i class="fas '.dol_escape_htmltag($markerIcon).'"></i></span><div><strong>'.dol_escape_htmltag(cpl_milestone_label($langs, $step['code'])).'</strong><span class="cpl-state-text">'.dol_escape_htmltag($stateText).'</span>';
+        print '<li class="is-'.dol_escape_htmltag($displayState).'"'.(!empty($step['current']) ? ' aria-current="step"' : '').'><span class="cpl-timeline-marker" aria-hidden="true"><i class="fas '.dol_escape_htmltag($markerIcon).'"></i></span><div><strong>'.dol_escape_htmltag(cpl_milestone_label($langs, $step['code'])).'</strong><span class="cpl-state-text">'.dol_escape_htmltag($stateText).'</span>';
         if (!empty($step['actual'])) print '<time>'.dol_escape_htmltag(cpl_public_datetime($step['actual'])).'</time>';
-        elseif (!empty($step['planned'])) print '<time>'.$langs->trans('CPLPlanned').' · '.dol_escape_htmltag(cpl_public_datetime($step['planned'], 'day')).'</time>';
+        elseif (!empty($step['planned'])) print '<time>'.dol_escape_htmltag(cpl_public_datetime($step['planned'], 'day')).'</time>';
+        if ($step['evidence'] === 'event' && $step['code'] !== 'transshipment') {
+            $parts = array($langs->trans('CPLRecordedEvent'));
+            if (empty($step['actual']) && !empty($step['recorded_at'])) $parts[] = cpl_public_datetime($step['recorded_at']);
+            if (!empty($step['source_type'])) $parts[] = cpl_public_source_label($langs, $step['source_type']);
+            print '<small>'.dol_escape_htmltag(implode(' · ', $parts)).'</small>';
+        } elseif ($step['evidence'] === 'shipment_record') print '<small>'.dol_escape_htmltag($langs->trans('CPLRecordedShipmentField')).'</small>';
         foreach ($step['events'] as $event) print '<p class="cpl-transshipment-entry">'.dol_escape_htmltag(cpl_public_datetime($event->actual_at)).' · '.dol_escape_htmltag($event->note_public).'</p>';
         print '</div></li>';
     }

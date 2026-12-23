@@ -236,3 +236,16 @@ function cpfc_account_orders($db,$user,$conf,int $id,string $today,bool $enabled
     }
     return $result;
 }
+
+/** A legacy installation may still provide the portfolio. Boards-only installations keep their scoped links. */
+function cpfc_statement_path(int $customer = 0, bool $arabic = false, bool $collect = false): string
+{
+    $lang = $arabic ? '&lang=ar_SA' : '';
+    if (is_file(__DIR__.'/../admin/financial_portfolio.php')) {
+        $url = dol_buildpath('/chinaplanetcustomercenter/admin/financial_portfolio.php', 1);
+        if ($customer > 0) return $url.'?view=account&socid='.$customer.$lang.($collect ? '#receive' : '');
+        return $url.($arabic ? '?lang=ar_SA' : '').'#clients';
+    }
+    if ($customer > 0) return dol_buildpath('/chinaplanetoperations/tasks/account.php', 1).'?customer='.$customer.$lang;
+    return dol_buildpath('/chinaplanetoperations/tasks/boards.php', 1).'?view=wallets'.$lang;
+}

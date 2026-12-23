@@ -32,7 +32,30 @@ try {
     if($format){if(!$statement['permissions']['export'])throw new RuntimeException('Finance export access denied.',403);}
     if ($format && !in_array($format, ['xlsx','print'], true)) throw new InvalidArgumentException('Unknown export format.');
     $statement['order_balances'] = (new CustomerOrderBalance($db, $user, $conf))
-        ->forStatement($statement, dol_print_date(dol_now(), '%Y-%m-%d'));
+        ->forStatement($statement, dol_print_date(dol_now(), '%Y-%m-%d','tzuser'));
+    if (!$task && isModEnabled('chinaplanetcustomercenter') && isModEnabled('facture')
+        && (!empty($user->admin) || ($user->hasRight('chinaplanetcustomercenter','read') && $user->hasRight('facture','lire')))) {
+        try {
+            require_once __DIR__.'/../../chinaplanetcustomercenter/lib/financial.lib.php';
+            $invoiceRows=cpcc_financial_customer_invoices($db,$customer,$conf->currency,$project);
+            require_once __DIR__.'/../class/BoardFinance.class.php';
+            $book=new BoardFinance($db,$user,$conf);
+            $invoiceStates=$book->invoiceStates($customer,$project);
+            $invoiceRows=array_values(array_filter($invoiceRows,static fn($r)=>isset($invoiceStates[$r['id']])));
+            if (count($invoiceRows)!==count($invoiceStates)) {
+                throw new RuntimeException('Invoice projection incomplete');
+            }
+            $canPay=!$format && (!empty($user->admin)||$user->hasRight('facture','paiement'));
+            foreach ($invoiceRows as $n=>$invoice) {
+                $invoiceRows[$n]['canPay']=$canPay && (int)$invoiceStates[$invoice['id']]===1
+                    && $invoice['status']!=='paid' && $invoice['remaining']>0;
+            }
+            $statement['invoices']=array_map(static fn($row)=>array_intersect_key($row,array_flip(['id','ref','currency','total','paid','remaining','canPay'])), $invoiceRows);
+        } catch (Throwable $invoiceError) {
+            dol_syslog('Customer invoice summary unavailable ('.get_class($invoiceError).')',LOG_ERR);
+            $statement['invoices_unavailable']=true;
+        }
+    }
     if($format==='xlsx'){header('Cache-Control: no-store');header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');header('Content-Disposition: attachment; filename="customer-account.xlsx"');echo CustomerAccountExport::xlsx($statement);$db->close();exit;}
     $options=$format==='print'?['projects'=>[],'tasks'=>[]]:$service->options($customer);
     $financeLink = [];
@@ -52,7 +75,8 @@ try {
     }
     $config=['token'=>newToken(),'customer'=>$customer,'project'=>$project,'task'=>$task,'user'=>(int)$user->id,'entity'=>(int)$conf->entity,'lang'=>strpos($langs->defaultlang,'ar')===0?'ar':'en','print'=>$format==='print','api'=>'account_api.php','options'=>$options];
     $config['finance_link']=$financeLink;
-    $config['today']=dol_print_date(dol_now(),'%Y-%m-%d');
+    $config['companyName']=$mysoc->name??'';
+    $config['today']=dol_print_date(dol_now(),'%Y-%m-%d','tzuser');
     if ($format==='' && isModEnabled('chinaplanetcustomercenter')) {
         $can=static function (...$keys) use ($user) {return !empty($user->admin) || $user->hasRight(...$keys);};
         $adminPath='/chinaplanetcustomercenter/admin/';
@@ -62,7 +86,7 @@ try {
             $tools['funds']=dol_buildpath($adminPath.'managed_funds.php',1).'?view=tools&socid='.$customer.$langQuery;
         }
         if ($can('chinaplanetcustomercenter','write')) {
-            if (isModEnabled('invoice') && $can('chinaplanetcustomercenter','read') && $can('facture','lire') && $can('societe','lire')) {
+            if (is_file(__DIR__.'/../../chinaplanetcustomercenter/admin/financial_portfolio.php') && isModEnabled('invoice') && $can('chinaplanetcustomercenter','read') && $can('facture','lire') && $can('societe','lire')) {
                 $tools['statement']=dol_buildpath($adminPath.'financial_portfolio.php',1).'?view=account&socid='.$customer.$langQuery;
                 if ($can('facture','paiement') && $can('chinaplanetcustomercenter','financial_write')) {
                     $tools['receive']=$tools['statement'].'#receive';
@@ -81,6 +105,10 @@ try {
         }
     }
     $config['dol_root'] = defined('DOL_URL_ROOT') ? DOL_URL_ROOT : '';
+    $cashAction=GETPOST('movement','aZ09');
+    if (!$format && !empty($statement['permissions']['edit']) && in_array($cashAction,['received','spent'],true)) {
+        $config['movement']=$cashAction;
+    }
     header('Cache-Control: private, no-store');header("Content-Security-Policy: frame-ancestors 'self'");
     $statement['cash_summary']=CustomerAccountSummary::fromStatement($statement);
     $view=GETPOST('view','alpha');$config['view']=in_array($view,['ledger','statement','spending','feed','workspace'],true)?$view:'statement';
@@ -88,6 +116,8 @@ try {
     if($format==='print'){echo CustomerAccountView::render($statement,$config);}else{
         $conf->dol_hide_leftmenu=1; // Request-local; native top menu stays permission-aware.
         llxHeader('',($config['lang']==='ar'?'كشف الحساب':'Customer account statement'));
+        require_once __DIR__.'/../lib/workspace_navigation.lib.php';
+        cpo_workspace_assets(cpo_workspace_navigation($db, $user, $conf, $config['lang'] === 'ar'), 'account', $customer);
         echo CustomerAccountView::fragment($statement,$config);llxFooter();
     }
 } catch(Throwable $e){http_response_code(403);echo '<p>'.htmlspecialchars('Account statement unavailable: '.$e->getMessage(),ENT_QUOTES,'UTF-8').'</p>';}

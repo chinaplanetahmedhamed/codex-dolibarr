@@ -279,3 +279,6 @@ CPLLoadingMediaServerLimit=رفض الخادم حجم الملف.
 CPLLoadingMediaComplete=انتهت الدفعة. راجع نتيجة كل ملف أدناه.
 CPLLoadingMediaOutcomeUnknown=نتيجة الرفع تحتاج إلى مراجعة. حدّث ملفات الشحنة قبل إعادة المحاولة.
 CPLLoadingMediaRejected=تعذّر الرفع. تحقق من نوع الملف وحجمه وصلاحية الوصول إلى الشحنة.
+CPLStateInferred=مستنتجة من الحالة الحالية · لا يوجد حدث مؤرخ
+CPLRecordedEvent=حدث مسجل
+CPLRecordedShipmentField=تاريخ مسجل في الشحنة

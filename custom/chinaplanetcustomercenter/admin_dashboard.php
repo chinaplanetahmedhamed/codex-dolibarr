@@ -191,7 +191,7 @@ llxHeader('', 'Vision Operations Dashboard', '', '', 0, 0, array(cpcc_admin_shel
     <span id="cpad-layout-message" class="cpad-layout-message" hidden></span>
   </div>
   <section class="cpad-work-start" aria-labelledby="cpad-work-start-title">
-    <div class="cpad-work-start-head"><div><span>DAILY WORK</span><h1 id="cpad-work-start-title">ابدأ العمل من هنا</h1><p>شاشات مبسطة للموظف؛ Dolibarr يحفظ السجلات في الخلفية.</p></div><a href="<?php echo dol_buildpath('/chinaplanetoperations/workspace.php',1); ?>">فتح مساحة العمل اليومية ←</a></div>
+    <div class="cpad-work-start-head"><div><span>DAILY WORK</span><h1 id="cpad-work-start-title">ابدأ العمل من هنا</h1><p>اختر نوع الطلب أو افتح مساحة العمل لمتابعة مهامك.</p></div><a href="<?php echo dol_buildpath('/chinaplanetoperations/workspace.php',1); ?>">فتح مساحة العمل اليومية ←</a></div>
     <div class="cpad-work-start-grid">
       <a href="<?php echo dol_buildpath('/chinaplanetoperations/operations/edit.php?service_type=order',1); ?>"><span class="fas fa-shopping-cart"></span><b>طلب عميل</b><small>Customer order</small></a>
       <a href="<?php echo dol_buildpath('/chinaplanetoperations/operations/edit.php?service_type=sourcing',1); ?>"><span class="fas fa-search"></span><b>بحث عن منتج</b><small>Product sourcing</small></a>
@@ -204,7 +204,7 @@ llxHeader('', 'Vision Operations Dashboard', '', '', 0, 0, array(cpcc_admin_shel
   <div id="cpad-widget-grid" class="cpad-widget-grid" aria-live="polite"></div>
 
   <section class="cpad-kpis">
-    <div class="cpad-kpi" data-cpad-widget="kpi_customers" data-default-size="small"><a class="cpad-widget-link" href="<?php echo dol_buildpath('/chinaplanetcustomercenter/board.php',1); ?>"><span class="cpad-kpi-icon fas fa-users"></span><b><?php echo $customers; ?></b><span>Customers / العملاء</span><small>Open customer center / فتح مركز العملاء</small></a></div>
+    <div class="cpad-kpi" data-cpad-widget="kpi_customers" data-default-size="small"><a class="cpad-widget-link" href="<?php echo dol_buildpath('/chinaplanetoperations/tasks/boards.php',1); ?>"><span class="cpad-kpi-icon fas fa-users"></span><b><?php echo $customers; ?></b><span>Customers / العملاء</span><small>Open Boards / فتح اللوحات</small></a></div>
     <div class="cpad-kpi" data-cpad-widget="kpi_orders" data-default-size="small"><a class="cpad-widget-link" href="<?php echo dol_buildpath('/chinaplanetcustomercenter/orders.php?status=active',1); ?>"><span class="cpad-kpi-icon fas fa-shopping-cart"></span><b><?php echo $activeOrders; ?></b><span>Active Orders / الطلبات النشطة</span><small><?php echo $allOrders; ?> total · <?php echo $completedOrders; ?> completed</small></a></div>
     <div class="cpad-kpi" data-cpad-widget="kpi_projects" data-default-size="small"><a class="cpad-widget-link" href="<?php echo dol_buildpath('/chinaplanetcustomercenter/projects.php?status=active',1); ?>"><span class="cpad-kpi-icon fas fa-project-diagram"></span><b><?php echo $activeProjects; ?></b><span>Active Projects / المشاريع النشطة</span><small>Open operational projects / فتح المشاريع</small></a></div>
     <div class="cpad-kpi" data-cpad-widget="kpi_shipments" data-default-size="small"><a class="cpad-widget-link" href="<?php echo dol_buildpath('/chinaplanetlogistics/list.php?status=active',1); ?>"><span class="cpad-kpi-icon fas fa-ship"></span><b><?php echo $activeShipments; ?></b><span>Active Shipments / الشحنات النشطة</span><small><?php echo $shipTotal; ?> total shipments</small></a></div>
@@ -239,10 +239,10 @@ llxHeader('', 'Vision Operations Dashboard', '', '', 0, 0, array(cpcc_admin_shel
     <?php if (empty($financialByCurrency)) { ?><div class="cpad-empty">No customer financial movements yet / لا توجد حركات مالية للعملاء.</div><?php } else { ?>
     <div class="cpad-finance-grid">
       <?php foreach ($financialByCurrency as $code=>$totals) { ?>
-      <a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/admin/financial_portfolio.php',1); ?>" class="cpad-finance-card">
+      <div class="cpad-finance-card">
         <div><span><?php echo dol_escape_htmltag($code); ?></span><small>Customer wallet / محفظة العملاء</small></div>
         <dl><div><dt>Received / مستلم</dt><dd><?php echo number_format($totals['received'],2); ?></dd></div><div><dt>Spent / مصروف</dt><dd><?php echo number_format($totals['spent'],2); ?></dd></div><div><dt>Available / متاح</dt><dd class="<?php echo $totals['available'] < 0 ? 'negative' : 'positive'; ?>"><?php echo number_format($totals['available'],2); ?></dd></div><div><dt>Required / مطلوب</dt><dd class="<?php echo $totals['required_funding'] > 0 ? 'negative' : 'positive'; ?>"><?php echo number_format($totals['required_funding'],2); ?></dd></div></dl>
-      </a>
+      </div>
       <?php } ?>
     </div><?php } ?>
   </section>
@@ -298,7 +298,7 @@ llxHeader('', 'Vision Operations Dashboard', '', '', 0, 0, array(cpcc_admin_shel
     <?php if (empty($recentOrders)) { ?><div class="cpad-empty">No orders yet / لا توجد طلبات.</div><?php } else { ?>
     <div class="cpad-table-scroll"><table class="cpad-table"><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>DATE</th><th>TOTAL</th><th>STATUS</th></tr></thead><tbody>
       <?php foreach ($recentOrders as $order) { $orderCurrency=trim((string)$order->multicurrency_code); $orderAmount=$orderCurrency!==''&&(float)$order->multicurrency_total_ttc>0?(float)$order->multicurrency_total_ttc:(float)$order->total_ttc; if ($orderCurrency==='') $orderCurrency=$currency; ?>
-      <tr><td><a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/order.php?id='.(int)$order->rowid,1); ?>"><?php echo dol_escape_htmltag($order->ref); ?></a></td><td><a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/board.php?socid='.(int)$order->customer_id,1); ?>"><?php echo dol_escape_htmltag($order->customer ?: '—'); ?></a></td><td><?php echo dol_escape_htmltag(!empty($order->date_commande)?substr($order->date_commande,0,10):'—'); ?></td><td><?php echo dol_escape_htmltag(number_format($orderAmount,2).' '.$orderCurrency); ?></td><td><span class="cpad-badge"><?php echo dol_escape_htmltag($orderStatusLabels[(int)$order->fk_statut] ?? 'Unknown'); ?></span></td></tr>
+      <tr><td><a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/order.php?id='.(int)$order->rowid,1); ?>"><?php echo dol_escape_htmltag($order->ref); ?></a></td><td><a href="<?php echo dol_buildpath('/chinaplanetoperations/tasks/boards.php?customer='.(int)$order->customer_id,1); ?>"><?php echo dol_escape_htmltag($order->customer ?: '—'); ?></a></td><td><?php echo dol_escape_htmltag(!empty($order->date_commande)?substr($order->date_commande,0,10):'—'); ?></td><td><?php echo dol_escape_htmltag(number_format($orderAmount,2).' '.$orderCurrency); ?></td><td><span class="cpad-badge"><?php echo dol_escape_htmltag($orderStatusLabels[(int)$order->fk_statut] ?? 'Unknown'); ?></span></td></tr>
       <?php } ?>
     </tbody></table></div><?php } ?>
   </section>
@@ -307,14 +307,20 @@ llxHeader('', 'Vision Operations Dashboard', '', '', 0, 0, array(cpcc_admin_shel
     <div class="cpad-title"><span>Recent Financial Activity / أحدث الحركات المالية</span></div>
     <?php if (empty($recentFinance)) { ?><div class="cpad-empty">No recent custom financial entries / لا توجد حركات مالية حديثة.</div><?php } else { ?>
     <div class="cpad-activity-list"><?php foreach ($recentFinance as $entry) { ?>
-      <a href="<?php echo ($entry->fk_soc > 0) ? dol_buildpath('/chinaplanetcustomercenter/balance.php',1).'?socid='.(int)$entry->fk_soc : dol_buildpath('/chinaplanetcustomercenter/admin/financial_portfolio.php',1); ?>"><span class="cpad-activity-icon <?php echo $entry->direction==='C'?'credit':'debit'; ?> fas <?php echo $entry->direction==='C'?'fa-arrow-down':'fa-arrow-up'; ?>"></span><span><b><?php echo dol_escape_htmltag($entry->customer ?: '—'); ?></b><small><?php echo dol_escape_htmltag($entry->description); ?></small></span><strong><?php echo $entry->direction==='C'?'+':'−'; ?> <?php echo dol_escape_htmltag(number_format($entry->amount,2).' '.$entry->currency_code); ?></strong><time><?php echo dol_escape_htmltag(substr($entry->entry_date,0,10)); ?></time></a>
+      <?php if ($entry->fk_soc > 0) { ?>
+        <a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/balance.php',1).'?socid='.(int)$entry->fk_soc; ?>">
+      <?php } else { ?>
+        <div>
+      <?php } ?>
+        <span class="cpad-activity-icon <?php echo $entry->direction==='C'?'credit':'debit'; ?> fas <?php echo $entry->direction==='C'?'fa-arrow-down':'fa-arrow-up'; ?>"></span><span><b><?php echo dol_escape_htmltag($entry->customer ?: '—'); ?></b><small><?php echo dol_escape_htmltag($entry->description); ?></small></span><strong><?php echo $entry->direction==='C'?'+':'−'; ?> <?php echo dol_escape_htmltag(number_format($entry->amount,2).' '.$entry->currency_code); ?></strong><time><?php echo dol_escape_htmltag(substr($entry->entry_date,0,10)); ?></time>
+      <?php echo $entry->fk_soc > 0 ? '</a>' : '</div>'; ?>
     <?php } ?></div><?php } ?>
   </section>
 
   <section class="cpad-panel" data-cpad-widget="top_customers" data-default-size="medium">
     <div class="cpad-title"><span>Top Customers / أهم العملاء</span><small>حسب قيمة الفواتير</small></div>
     <div class="cpad-ranking"><?php if (empty($topCustomers)) { ?><div class="cpad-empty">No customer activity yet.</div><?php } ?><?php foreach ($topCustomers as $customer) { ?>
-      <a class="cpad-rank" href="<?php echo dol_buildpath('/chinaplanetcustomercenter/board.php?socid='.(int)$customer->rowid,1); ?>"><span title="<?php echo dol_escape_htmltag($customer->nom); ?>"><?php echo dol_escape_htmltag($customer->nom); ?></span><div class="cpad-track"><div class="cpad-fill" style="--w:<?php echo cpadPct($customer->amount,$topMax); ?>%"></div></div><b><?php echo (int)$customer->invoice_count; ?></b></a>
+      <a class="cpad-rank" href="<?php echo dol_buildpath('/chinaplanetoperations/tasks/boards.php?customer='.(int)$customer->rowid,1); ?>"><span title="<?php echo dol_escape_htmltag($customer->nom); ?>"><?php echo dol_escape_htmltag($customer->nom); ?></span><div class="cpad-track"><div class="cpad-fill" style="--w:<?php echo cpadPct($customer->amount,$topMax); ?>%"></div></div><b><?php echo (int)$customer->invoice_count; ?></b></a>
     <?php } ?></div>
   </section>
 
@@ -335,16 +341,13 @@ llxHeader('', 'Vision Operations Dashboard', '', '', 0, 0, array(cpcc_admin_shel
     <div class="cpad-quick-grid">
       <a href="<?php echo dol_buildpath('/chinaplanetoperations/operations/public_requests.php',1); ?>"><span class="fas fa-inbox"></span><b>Website Requests</b><small>طلبات الموقع</small></a>
       <a href="<?php echo dol_buildpath('/chinaplanetlogistics/card.php?action=create',1); ?>"><span class="fas fa-plus-circle"></span><b>New Shipment</b><small>شحنة جديدة</small></a>
-      <a href="<?php echo dol_buildpath('/chinaplanetoperations/index.php',1); ?>"><span class="fas fa-route"></span><b>Internal Operations</b><small>مركز العمليات الداخلي</small></a>
+      <a href="<?php echo dol_buildpath('/chinaplanetoperations/index.php',1); ?>"><span class="fas fa-route"></span><b>Team overview</b><small>نظرة عامة على الفريق</small></a>
       <a href="<?php echo dol_buildpath('/chinaplanetoperations/sop/index.php',1); ?>"><span class="fas fa-book-open"></span><b>SOP Library</b><small>مكتبة إجراءات التشغيل</small></a>
       <a href="<?php echo dol_buildpath('/chinaplanetoperations/operations/edit.php?service_type=shipping_booking',1); ?>"><span class="fas fa-ship"></span><b>New Shipping Booking</b><small>حجز شحن جديد</small></a>
-      <a href="<?php echo dol_buildpath('/chinaplanetoperations/tasks/board.php',1); ?>"><span class="fas fa-tasks"></span><b>Internal Tasks</b><small>المهام الداخلية</small></a>
-      <a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/admin/operations.php',1); ?>"><span class="fas fa-project-diagram"></span><b>Customer Project Operations</b><small>عمليات مشاريع العملاء</small></a>
-      <a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/admin/financial_portfolio.php',1).'#clients'; ?>"><span class="fas fa-wallet"></span><b>Customer accounts</b><small>حسابات العملاء</small></a>
+      <a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/admin/financial.php',1); ?>"><span class="fas fa-wallet"></span><b>Financial Entry</b><small>حركة مالية</small></a>
       <a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/admin/export_document.php',1); ?>"><span class="fas fa-file-export"></span><b>Export Document</b><small>مستند تصدير</small></a>
-      <a href="<?php echo dol_buildpath('/chinaplanetoperations/tasks/boards.php',1); ?>"><span class="fas fa-columns"></span><b>Operations Boards</b><small>بوردات العمليات</small></a>
+      <a href="<?php echo dol_buildpath('/chinaplanetoperations/tasks/boards.php',1); ?>"><span class="fas fa-columns"></span><b>Boards</b><small>اللوحات</small></a>
       <a href="<?php echo dol_buildpath('/chinaplanetshippingprices/index.php',1); ?>"><span class="fas fa-search-dollar"></span><b>Shipping Price</b><small>سعر شحن</small></a>
-      <a href="<?php echo dol_buildpath('/chinaplanetcustomercenter/board.php',1); ?>"><span class="fas fa-user-tie"></span><b>Customer Center</b><small>مركز العملاء</small></a>
       <a href="<?php echo dol_buildpath('/chinaplanetlogistics/list.php?status=active',1); ?>"><span class="fas fa-list"></span><b>All Shipments</b><small>كل الشحنات</small></a>
     </div>
   </section>

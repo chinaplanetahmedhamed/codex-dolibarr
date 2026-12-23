@@ -152,7 +152,15 @@ try {
     m003Assert(strpos($track, "define(\"NOLOGIN\"") === false && strpos($track, 'cpcc_portal_require_access') !== false, 'legacy tracking route requires Dolibarr authentication and rights');
     m003Assert(strpos($card, 'if (empty($user->id) || !$canread) accessforbidden();') !== false, 'direct shipment card denies internal users without read permission');
     m003Assert(strpos($card, "define('CSRFCHECK_WITH_TOKEN', 1)") !== false && strpos($card, '$is_post') !== false, 'shipment state changes require POST and framework CSRF');
-    m003Assert(strpos($card, "array('create', 'edit', 'confirm_delete')") !== false && strpos($card, 'csrfRequestMethod') !== false && strpos($card, "!== 'GET'") !== false, 'shipment read-only GET forms remain reachable while mutations require framework CSRF');
+    m003Assert(strpos($card, "array('create', 'edit', 'confirm_delete', 'displaycustomerprojects')") !== false
+        && strpos($card, "\$csrfRequestMethod !== 'GET' || !in_array(\$csrfRequestedAction, \$csrfReadOnlyActions, true)") !== false,
+        'only specified read-only GET forms bypass framework CSRF');
+    m003Assert(strpos($card, "\$csrfRequestMethod !== 'GET' || !\$canwrite || \$is_external_customer") !== false
+        && strpos($card, '!cpl_shipment_form_customer_allowed($db, $user, $shipmentEntity, $customer)') !== false,
+        'project picker requires authorized staff and scoped customer');
+    m003Assert(strpos($card, 'if ($is_external_customer && $is_post && !in_array($action, $allowed_external_post_actions, true)) accessforbidden();') !== false
+        && preg_match("~\\\$allowed_external_post_actions\\s*=\\s*array\\(\\s*'customer_document_confirm',\\s*'customer_document_amend',\\s*'customer_document_comment',\\s*'customer_document_upload',?\\s*\\);~", $card),
+        'external shipment POST is restricted to four document actions');
     m003Assert(strpos($card, "hasRight('chinaplanetlogistics', 'delete')") !== false, 'shipment deletion checks dedicated delete right');
     m003Assert(strpos($documents, "define('CSRFCHECK_WITH_TOKEN', 1)") !== false && strpos($documents, "array('upload', 'rename', 'deletefile')") !== false, 'document mutations require POST and framework CSRF');
     m003Assert(substr_count($documents, 't.entity=') >= 2 && strpos($download, 'cpcc_portal_authorized_shipment') !== false, 'document list and direct download enforce entity and shipment authorization');

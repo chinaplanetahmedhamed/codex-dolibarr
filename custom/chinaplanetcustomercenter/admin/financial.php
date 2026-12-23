@@ -15,7 +15,7 @@ $action=GETPOST('action','aZ09');
 $post=$_SERVER['REQUEST_METHOD']==='POST';
 $boardEnabled=isModEnabled('chinaplanetoperations') && !empty($conf->global->CPO_ACCOUNT_STATEMENTS_ENABLED)
     && (!empty($user->admin) || $user->hasRight('chinaplanetoperations','account_read'));
-$center=dol_buildpath('/chinaplanetcustomercenter/admin/financial_portfolio.php',1).'#clients';
+$center=cpfc_statement_path();
 $board=$boardEnabled && $selectedSocid>0
     ? dol_buildpath('/chinaplanetoperations/tasks/account.php',1).'?customer='.$selectedSocid.($selectedProjectid>0?'&project='.$selectedProjectid:'')
     : $center;

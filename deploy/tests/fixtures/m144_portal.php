@@ -6,6 +6,7 @@ if (!defined('MAIN_DB_PREFIX')) define('MAIN_DB_PREFIX', 'test_');
 if (!defined('DOL_DOCUMENT_ROOT')) define('DOL_DOCUMENT_ROOT', $m144Repo.'/htdocs');
 if (!defined('DOL_LOG_ERR')) define('DOL_LOG_ERR', 3);
 if (!defined('DOL_URL_ROOT')) define('DOL_URL_ROOT', '');
+function newToken() { return 'synthetic-only'; }
 function dol_buildpath($path, $type = 1) { return strpos($path, '/custom/') === 0 ? $path : '/custom'.$path; }
 function dol_escape_htmltag($text) { return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8'); }
 function dol_syslog($message, $level = 0) {}

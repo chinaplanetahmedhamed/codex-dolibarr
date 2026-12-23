@@ -22,13 +22,12 @@ if ($action !== '' && $_SERVER['REQUEST_METHOD'] !== 'POST') accessforbidden();
 header('Cache-Control: private, no-store');
 require_once __DIR__.'/../lib/finance_center.lib.php';
 $canStatement=cpfc_account_allowed($user,(int)$conf->entity);
-$center=dol_buildpath('/chinaplanetcustomercenter/admin/financial_portfolio.php',1);
 $arabic=strpos((string)$langs->defaultlang,'ar')===0;
-$statementUrl=$center.'?view=account&socid='.$socid.($arabic?'&lang=ar_SA':'');
+$statementUrl=cpfc_statement_path($socid,$arabic);
 // Only redirect normal GET bookmarks. Finance-only roles keep their restricted tools.
 if ($_SERVER['REQUEST_METHOD']==='GET' && GETPOST('view','alpha')!=='tools' && $canStatement) {
     $collect=$canWrite && (!empty($user->admin) || $user->hasRight('facture','paiement'));
-    $destination=$socid>0 ? $statementUrl.($collect?'#receive':'') : $center.($arabic?'?lang=ar_SA':'').'#clients';
+    $destination=cpfc_statement_path($socid,$arabic,$collect);
     header('Location: '.$destination,true,302);
     exit;
 }

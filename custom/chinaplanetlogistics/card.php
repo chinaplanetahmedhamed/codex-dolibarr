@@ -70,10 +70,15 @@ if ($is_external_customer) {
 
 $listurl = DOL_URL_ROOT.'/custom/chinaplanetlogistics/list.php';
 $is_post = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'POST';
-// M082 staff-first boundary: the external customer shipment experience is
-// strictly read-only. Keep the legacy collaboration writers for historical
-// records, but reject every direct external mutation before action routing.
-if ($is_external_customer && $is_post) accessforbidden();
+// Allow only the scoped customer document collaboration actions; keep all other
+// external POST mutations strictly blocked.
+$allowed_external_post_actions = array(
+    'customer_document_confirm',
+    'customer_document_amend',
+    'customer_document_comment',
+    'customer_document_upload',
+);
+if ($is_external_customer && $is_post && !in_array($action, $allowed_external_post_actions, true)) accessforbidden();
 
 if ($action === 'upload_loading_media') {
     if (!$is_post || !$canwrite || empty($object->id)) accessforbidden();
@@ -433,7 +438,10 @@ if ($is_modal) {
     $cardCss=array(cpcc_admin_shell_asset('/custom/chinaplanetcustomercenter/css/ux_fixes.css'), dol_buildpath('/chinaplanetlogistics/css/shipment-command-center.css', 1).'?v=m131');
     if(!$is_external_customer) $cardCss[]=cpcc_admin_shell_asset('/custom/chinaplanetcustomercenter/css/admin_dashboard.css');
     llxHeader('', $langs->trans('CPLShipmentCardTitle'), '', '', 0, 0, array(), $cardCss);
-    if($is_external_customer) cpcc_portal_navigation($user, 'shipments');
+    if($is_external_customer) {
+        cpcc_portal_navigation($user, 'shipments');
+        print '<nav class="cpcc-card-breadcrumb" aria-label="Breadcrumb"><a href="'.dol_buildpath('/chinaplanetlogistics/list.php', 1).'"><i class="fas fa-arrow-right" aria-hidden="true"></i> الشحنات / Shipments</a><span class="cpcc-bc-sep">/</span><span class="cpcc-bc-current"><bdi>'.dol_escape_htmltag($object->ref).'</bdi></span><a class="cpcc-bc-jump" href="#shipment-documents"><i class="fas fa-folder-open" aria-hidden="true"></i> المستندات / Documents</a></nav>';
+    }
     else cpcc_admin_shell_open('shipments','Shipment Details / تفاصيل الشحنة','بيانات الحاوية والمواعيد والوقت الحر والمستندات','fa-ship',array('socid'=>(int)$object->fk_soc,'projectid'=>(int)$object->fk_project));
 }
 

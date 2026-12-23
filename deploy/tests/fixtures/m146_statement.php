@@ -41,6 +41,12 @@ if ($case === 'next') {
 $_GET = ['customer'=>7, 'project'=>in_array($case,['all','unassigned'],true)?0:31, 'format'=>$format];
 function GETPOST($key,$type){return $_GET[$key] ?? '';}
 function GETPOSTINT($key){return (int) ($_GET[$key] ?? 0);}
+// This minimal ledger fixture intentionally omits the full invoice projection schema.
+function dol_syslog($message,$level){
+    if ($level !== LOG_ERR || !str_starts_with($message, 'Customer invoice summary unavailable (')) {
+        throw new RuntimeException($message);
+    }
+}
 function dol_now(){return 0;}
 function dol_print_date($time,$format){return '2026-12-14';}
 function newToken(){return '';}

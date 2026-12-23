@@ -1,0 +1,10 @@
+#mb-paper{display:none}
+@media print{
+ body.mb-voucher-print>:not(#mb-paper){display:none!important}
+ #mb-paper{display:block;color:#0f172a;font:16px/1.8 ChinaPlanetCairo,sans-serif}
+ #mb-paper :is(h1,h2,p){text-align:center}
+ #mb-paper h1{border-bottom:2px solid #4338ca;padding:20px}
+ #mb-paper small,#mb-paper bdi{display:block;padding:5px 14px;overflow-wrap:anywhere}
+ #mb-paper small{color:#475569;background:#f1f5f9;margin-top:14px}
+ #mb-paper footer{margin-top:90px;white-space:pre-wrap}
+}

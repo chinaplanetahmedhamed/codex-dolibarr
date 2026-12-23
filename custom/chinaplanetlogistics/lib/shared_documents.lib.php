@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__.'/shipment_loading_media.lib.php';
 /** The shipment and staff Customer Center render the canonical registry, never duplicate files. */
-function cpl_shared_documents_html($db,$shipment)
+function cpl_shared_documents_html($db,$shipment,$embeddedList=false)
 {
     global $user;
     $sid=(int)($shipment->id??$shipment->rowid??0);$svc=new ShipmentDocumentService($db,$user);
@@ -9,7 +9,7 @@ function cpl_shared_documents_html($db,$shipment)
     $write=$svc->can($sid,'write');$archive=$svc->can($sid,'archive');$action=dol_buildpath('/chinaplanetlogistics/documents_api.php',1);
     $e=function($v){return dol_escape_htmltag((string)$v);};
     $base=function($d,$verb)use($sid,$action,$e){return '<form method="post" action="'.$e($action).'"'.($verb==='upload'?' enctype="multipart/form-data"':'').'><input type="hidden" name="token" value="'.newToken().'"><input type="hidden" name="shipment_id" value="'.$sid.'"><input type="hidden" name="document_id" value="'.(int)($d['rowid']??0).'"><input type="hidden" name="revision" value="'.(int)($d['revision']??0).'"><input type="hidden" name="action" value="'.$verb.'">';};
-    $html='<section id="shipment-files-manager" class="cpl-doc-panel"><h2>Shipment documents / مستندات الشحنة</h2>';
+    $html='<section '.($embeddedList?'data-shipment-files-manager="'.$sid.'"':'id="shipment-files-manager"').' class="cpl-doc-panel"><h2>Shipment documents / مستندات الشحنة</h2>';
     if($write)$html.=$base([],'upload').'<label>Upload / رفع ملف <input required type="file" name="document_file"></label><button class="button button-save">Upload / رفع</button></form>';
     if($write)$html.=cpl_loading_media_form($db,$shipment);
     if(!$files)$html.='<p>No shipment documents / لا توجد مستندات</p>';

@@ -113,6 +113,21 @@ class InternalTaskWorkspaceService
         if((int)$this->db->affected_rows($result)!==1)throw new InternalTaskConflictException('Workspace changed or is already disabled. Reload before saving.');
         return array('id'=>(int)$id,'enabled'=>false);
     }
+    public function canReadCustomerRecords() {
+        return self::enabled() && $this->right('chinaplanetcustomercenter', 'read');
+    }
+
+    /** Administrators can open existing records without opting customers into Boards. */
+    public function customersWithoutWorkspace($customerId = 0) {
+        if (!$this->canCreate() || !$this->canReadCustomerRecords()) return [];
+        $sql = 'SELECT s.rowid,s.nom FROM '.MAIN_DB_PREFIX.'societe s'
+            .' WHERE s.status=1 AND s.client IN (1,3) AND '.$this->customerSql('s')
+            .' AND NOT EXISTS (SELECT 1 FROM '.MAIN_DB_PREFIX.'societe_extrafields ef'
+            .' WHERE ef.fk_object=s.rowid AND ef.cpo_board_workspace=1)';
+        if ((int) $customerId > 0) $sql .= ' AND s.rowid='.(int) $customerId;
+        return $this->rows($sql.' ORDER BY s.nom,s.rowid');
+    }
+
     public function customerOptions($q='') {
         if(!$this->canCreate())throw new InternalTaskAccessException('Administrator required.');
         return $this->rows('SELECT s.rowid,s.nom FROM '.MAIN_DB_PREFIX.'societe s WHERE s.client IN (1,3) AND '.$this->customerSql('s')." AND s.nom LIKE '%".$this->db->escape(mb_substr($q,0,100))."%' ORDER BY s.nom LIMIT 100");

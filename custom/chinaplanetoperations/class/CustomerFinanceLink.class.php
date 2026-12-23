@@ -186,11 +186,21 @@ class CustomerFinanceLink
                 || bccomp($fullBase, $payload['base_minor'], 0) !== 0
                 || !$this->nativeReceiptMatches($first->source_key, $customer, $payload)) continue;
 
+            $invoiceLinks = [];
+            if (preg_match('/^payment:([1-9][0-9]{0,9})$/D', (string)$first->source_key, $pm)) {
+                $invRes = $this->query('SELECT DISTINCT f.rowid, f.ref FROM '.$prefix.'paiement_facture pf'
+                    .' JOIN '.$prefix.'facture f ON f.rowid=pf.fk_facture AND f.entity='.$this->entity.' AND f.fk_soc='.$customer
+                    .' WHERE pf.fk_paiement='.(int)$pm[1].' ORDER BY f.rowid');
+                while ($invRow = $this->db->fetch_object($invRes)) {
+                    $invoiceLinks[] = ['id'=>(int)$invRow->rowid, 'ref'=>(string)$invRow->ref];
+                }
+            }
             $out[] = [
                 'id'=>$id, 'date'=>$payload['date'], 'direction'=>$payload['direction'],
                 'kind'=>$payload['kind'] ?? 'movement', 'currency'=>$payload['currency'],
                 'rate'=>$payload['rate'], 'rate_date'=>$payload['rate_date'],
                 'original_minor'=>$amount, 'base_minor'=>$base, 'projects'=>$projects,
+                'source_key'=>(string)$first->source_key, 'invoices'=>$invoiceLinks,
             ];
         }
         usort($out, static function ($a, $b) { return [$a['date'], $a['id']] <=> [$b['date'], $b['id']]; });

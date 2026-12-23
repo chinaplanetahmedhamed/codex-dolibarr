@@ -31,6 +31,14 @@ m011Assert($unconfirmedByCode['arrived']['state'] === 'unconfirmed', 'status pro
 $currentUnconfirmed = cpl_timeline_rows((object) array('fk_statut'=>3,'date_etd'=>0,'date_atd'=>0,'date_eta'=>strtotime('2026-07-18'),'date_ata'=>0), array());
 $currentUnconfirmedByCode = array(); foreach ($currentUnconfirmed as $row) $currentUnconfirmedByCode[$row['code']] = $row;
 m011Assert($currentUnconfirmedByCode['arrived']['state'] === 'unconfirmed' && !empty($currentUnconfirmedByCode['arrived']['current']), 'unconfirmed current milestone retains aria-current semantics');
+$closedRows = cpl_timeline_rows((object) array('fk_statut'=>7,'date_ata'=>strtotime('2026-07-18')), array());
+$closedByCode = array(); foreach ($closedRows as $row) $closedByCode[$row['code']] = $row;
+m011Assert($closedByCode['import_customs']['evidence'] === 'inferred' && $closedByCode['delivered']['evidence'] === 'inferred', 'closing shipment does not imply recorded intermediate events');
+m011Assert($closedByCode['arrived']['evidence'] === 'shipment_record', 'actual arrival field is recorded evidence');
+$recordedRows = cpl_timeline_rows((object) array('fk_statut'=>7), array((object) array('event_type'=>'status','milestone_code'=>'delivered','actual_at'=>'2026-07-20 12:00:00','source_type'=>'logistics_partner')));
+$recordedByCode = array(); foreach ($recordedRows as $row) $recordedByCode[$row['code']] = $row;
+m011Assert($recordedByCode['delivered']['evidence'] === 'event' && $recordedByCode['delivered']['source_type'] === 'logistics_partner', 'a dated milestone event retains its safe source type');
+
 m011Assert(cpl_public_source('logistics_partner', 'Secret Forwarder Ltd')['label'] === 'Logistics partner', 'customer attribution ignores arbitrary partner identity');
 
 if (!defined('MAIN_DB_PREFIX')) define('MAIN_DB_PREFIX', 'llx_');
@@ -54,6 +62,8 @@ m011Assert(strpos($legacyHtml, 'CPLLegacySnapshotNotice') !== false && strpos($l
 m011Assert(strpos($legacyHtml, 'PUBLIC-BUT-OUTSIDE-M011') !== false && strpos($legacyHtml, 'CPLSnapshotOnly') === false, 'customer note is used when no event note is published');
 m011Assert(strpos($legacyHtml, 'PRIVATE-NOTE-MUST-NOT-RENDER') === false && strpos($legacyHtml, '<form') === false, 'external shipment HTML excludes private notes and mutation forms');
 m011Assert(strpos($legacyHtml, 'aria-current="step"') !== false, 'timeline exposes the current milestone semantically');
+m011Assert(strpos($legacyHtml, 'is-inferred') !== false && strpos($legacyHtml, 'CPLStateInferred') !== false, 'unrecorded past stages are visibly identified as inferred');
+
 
 $card = file_get_contents($repo.'/custom/chinaplanetlogistics/card.php');
 $list = file_get_contents($repo.'/custom/chinaplanetlogistics/list.php');

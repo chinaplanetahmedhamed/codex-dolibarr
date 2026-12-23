@@ -174,7 +174,7 @@ function cpcc_customer_home_content(array $data)
     $isArHome = $langs->trans('DIRECTION') === 'rtl';
     $homeSocId = !empty($data['customer_id']) ? (int) $data['customer_id'] : (!empty($GLOBALS['user']->socid) ? (int) $GLOBALS['user']->socid : 0);
 
-    // Alerts reuse the authorized invoice summary.
+    // Live Smart Alerts strip (zero new tables — driven by actual invoices, shipments, and documents)
     $smartAlerts = array();
     $unpaidCheck = $finance['unpaid'] ?? [];
     if (!empty($unpaidCheck)) {
@@ -198,6 +198,51 @@ function cpcc_customer_home_content(array $data)
             'href' => $url('/chinaplanetcustomercenter/invoices.php'),
         );
     }
+    $overdueShipCount = 0; $firstOverdueId = 0;
+    foreach (($data['shipments'] ?? array()) as $sh) {
+        $sd = cpcc_customer_home_days($sh['date_eta'] ?? '');
+        if ($sd !== null && $sd < 0 && empty($sh['date_ata']) && (int) ($sh['fk_statut'] ?? 0) < 7) {
+            $overdueShipCount++;
+            if ($firstOverdueId === 0) $firstOverdueId = (int) $sh['rowid'];
+        }
+    }
+    if ($overdueShipCount > 0) {
+        $smartAlerts[] = array(
+            'level' => 'amber',
+            'icon' => 'fa-ship',
+            'title' => $isArHome ? $overdueShipCount.' شحنة تجاوزت موعد الوصول المتوقع' : $overdueShipCount.' shipment(s) past ETA',
+            'meta' => $isArHome ? 'وصول فعلي غير مؤكد بعد' : 'Arrival confirmation pending',
+            'cta' => $isArHome ? 'متابعة الشحنة' : 'Track shipment',
+            'href' => $firstOverdueId > 0 ? $url('/chinaplanetlogistics/card.php', ['id' => $firstOverdueId]) : $url('/chinaplanetlogistics/list.php', ['status' => 'active']),
+        );
+    }
+    if ($homeSocId > 0 && function_exists('cpcc_portal_gallery_schema_ready') && cpcc_portal_gallery_schema_ready($GLOBALS['db'])) {
+        $resConf = $GLOBALS['db']->query("SELECT COUNT(*) AS c FROM ".MAIN_DB_PREFIX."cpl_shipment_public_document WHERE entity=".(int)$GLOBALS['conf']->entity." AND fk_soc=".$homeSocId." AND status=1 AND customer_visible=1 AND source_origin='staff' AND item_kind='document' AND response_status='awaiting_confirmation'");
+        $confCount = ($resConf && ($o = $GLOBALS['db']->fetch_object($resConf))) ? (int) $o->c : 0;
+        if ($confCount > 0) {
+            $smartAlerts[] = array(
+                'level' => 'teal',
+                'icon' => 'fa-file-signature',
+                'title' => $isArHome ? $confCount.' مستندات بانتظار تأكيدك' : $confCount.' document(s) awaiting your confirmation',
+                'meta' => $isArHome ? 'يرجى المراجعة والتأكيد أو طلب تعديل' : 'Review to confirm or request amendment',
+                'cta' => $isArHome ? 'فتح المستندات' : 'Open documents',
+                'href' => $url('/chinaplanetcustomercenter/documents.php', ['docfilter' => 'needs_confirmation']),
+            );
+        }
+        $resUp = $GLOBALS['db']->query("SELECT COUNT(*) AS c FROM ".MAIN_DB_PREFIX."cpl_shipment_public_document WHERE entity=".(int)$GLOBALS['conf']->entity." AND fk_soc=".$homeSocId." AND status=1 AND customer_visible=1 AND source_origin='customer' AND (customer_upload_status IS NULL OR customer_upload_status='waiting_receive')");
+        $upCount = ($resUp && ($o = $GLOBALS['db']->fetch_object($resUp))) ? (int) $o->c : 0;
+        if ($upCount > 0) {
+            $smartAlerts[] = array(
+                'level' => 'blue',
+                'icon' => 'fa-folder-open',
+                'title' => $isArHome ? $upCount.' ملفات مرفوعة قيد المراجعة' : $upCount.' uploaded file(s) awaiting review',
+                'meta' => $isArHome ? 'فريقنا يتابع استلام ومراجعة ملفاتك' : 'Our team is reviewing your uploads',
+                'cta' => $isArHome ? 'عرض الملفات' : 'View files',
+                'href' => $url('/chinaplanetcustomercenter/documents.php', ['docfilter' => 'with_docs']),
+            );
+        }
+    }
+    print '<section class="cpcc-home-alerts" aria-label="'.($isArHome ? 'التنبيهات والإجراءات المطلوبة' : 'Smart alerts and actions').'">';
     if (empty($smartAlerts)) {
         print '<div class="cpcc-alert-item is-ok"><span class="cpcc-alert-icon"><i class="fas fa-check-circle" aria-hidden="true"></i></span><div class="cpcc-alert-body"><strong>'.($isArHome ? 'كل شيء على ما يرام' : 'All caught up').'</strong><small>'.($isArHome ? 'لا توجد تنبيهات أو إجراءات مطلوبة حالياً.' : 'No pending alerts or actions right now.').'</small></div></div>';
     } else {

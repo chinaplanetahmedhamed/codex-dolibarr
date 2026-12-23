@@ -74,9 +74,32 @@ function cpcc_portal_asset($path)
     return dol_buildpath($path, 1).'?v='.$version;
 }
 
+/** Return true when the active Dolibarr language is Arabic (RTL). */
+function cpcc_portal_is_arabic()
+{
+    global $langs, $user;
+    $code = '';
+    if (isset($user->conf->MAIN_LANG_DEFAULT) && $user->conf->MAIN_LANG_DEFAULT !== '') {
+        $code = (string) $user->conf->MAIN_LANG_DEFAULT;
+    } elseif (!empty($_SESSION['lang'])) {
+        $code = (string) $_SESSION['lang'];
+    } elseif (is_object($langs) && !empty($langs->defaultlang)) {
+        $code = (string) $langs->defaultlang;
+    }
+    return strpos(strtolower($code), 'ar_') === 0 || strtolower($code) === 'ar';
+}
+
 function cpcc_portal_navigation($user, $active = '')
 {
     if (empty($user->id) || empty($user->socid) || !empty($user->admin)) return;
+
+    $isArabic = cpcc_portal_is_arabic();
+    $dir = $isArabic ? 'rtl' : 'ltr';
+    $htmlLang = $isArabic ? 'ar' : 'en';
+    $nextLang = $isArabic ? 'en_US' : 'ar_SA';
+    $nextLangLabel = $isArabic ? 'EN' : 'عربي';
+    $nextLangTitle = $isArabic ? 'Switch to English' : 'التبديل إلى العربية';
+    $returnUrl = (string) ($_SERVER['REQUEST_URI'] ?? dol_buildpath('/chinaplanetcustomercenter/board.php', 1));
 
     $activeGroups = array(
         'dashboard' => 'home',
@@ -100,33 +123,42 @@ function cpcc_portal_navigation($user, $active = '')
         'projects' => array('مشاريعي', 'My Projects', 'fa-folder-open', '/chinaplanetcustomercenter/projects.php'),
         'shipments' => array('الشحنات', 'Shipments', 'fa-ship', '/chinaplanetlogistics/list.php'),
         'shippingprices' => array('أسعار الشحن', 'Shipping Prices', 'fa-search-dollar', '/chinaplanetshippingprices/index.php'),
-        'account' => array('الحساب المالي', 'Financial Account', 'fa-wallet', '/chinaplanetcustomercenter/balance.php'),
+        'account' => array('الحساب المالي', 'Account', 'fa-wallet', '/chinaplanetcustomercenter/balance.php'),
         'documents' => array('المستندات', 'Documents', 'fa-file-alt', '/chinaplanetcustomercenter/documents.php'),
         'quotations' => array('عروض الأسعار', 'Quotations', 'fa-file-signature', '/chinaplanetcustomercenter/quotations.php'),
-        'requests' => array('الطلبات والدعم', 'Orders & Support', 'fa-headset', '/chinaplanetcustomercenter/orders.php'),
+        'requests' => array('الطلبات والدعم', 'Support', 'fa-headset', '/chinaplanetcustomercenter/orders.php'),
     );
 
     $homeUrl = dol_buildpath('/chinaplanetcustomercenter/board.php', 1);
+    $switchLangUrl = dol_buildpath('/chinaplanetcustomercenter/switch_lang.php', 1);
     print '<link rel="stylesheet" href="'.dol_escape_htmltag(cpcc_portal_asset('/custom/chinaplanetcustomercenter/css/portal.css')).'">';
-    print '<header class="cpcc-portal-shell" dir="rtl">';
-    print '<a class="cpcc-portal-brand" href="'.dol_escape_htmltag($homeUrl).'" aria-label="الرئيسية / Customer Home"><span class="cpcc-portal-brand-mark" aria-hidden="true">V</span><span><strong>Vision Customer Center</strong><small>مركز العميل</small></span></a>';
-    print '<button type="button" class="cpcc-portal-menu-toggle" aria-expanded="false" aria-controls="cpcc-portal-menu"><span class="fas fa-bars" aria-hidden="true"></span><span>القائمة / Menu</span></button>';
-    print '<nav id="cpcc-portal-menu" class="cpcc-portal-nav" aria-label="تنقل بوابة العميل">';
+    print '<script>document.documentElement.lang='.json_encode($htmlLang).';document.documentElement.dir='.json_encode($dir).';</script>';
+    print '<header class="cpcc-portal-shell" dir="'.$dir.'">';
+    print '<a class="cpcc-portal-brand" href="'.dol_escape_htmltag($homeUrl).'" aria-label="'.($isArabic ? 'الرئيسية' : 'Customer Home').'"><span class="cpcc-portal-brand-mark" aria-hidden="true">V</span><span><strong>Vision</strong><small>'.($isArabic ? 'مركز العميل' : 'Customer Center').'</small></span></a>';
+    print '<button type="button" class="cpcc-portal-menu-toggle" aria-expanded="false" aria-controls="cpcc-portal-menu"><span class="fas fa-bars" aria-hidden="true"></span><span>'.($isArabic ? 'القائمة' : 'Menu').'</span></button>';
+    print '<nav id="cpcc-portal-menu" class="cpcc-portal-nav" aria-label="'.($isArabic ? 'تنقل بوابة العميل' : 'Customer portal navigation').'">';
     foreach ($items as $key => $item) {
         $class = $key === $activeGroup ? ' class="active" aria-current="page"' : '';
+        $label = $isArabic ? $item[0] : $item[1];
         print '<a'.$class.' href="'.dol_escape_htmltag(dol_buildpath($item[3], 1)).'">';
         print '<span class="fas '.dol_escape_htmltag($item[2]).'" aria-hidden="true"></span>';
-        print '<span><b>'.dol_escape_htmltag($item[0]).'</b><small lang="en" dir="ltr">'.dol_escape_htmltag($item[1]).'</small></span></a>';
+        print '<span><b>'.dol_escape_htmltag($label).'</b></span></a>';
     }
-    print '<a class="cpcc-logout-link" data-cpcc-logout href="'.dol_escape_htmltag(DOL_URL_ROOT.'/user/logout.php').'"><span class="fas fa-sign-out-alt" aria-hidden="true"></span><span><b>تسجيل الخروج</b><small lang="en" dir="ltr">Logout</small></span></a>';
+    print '<form method="POST" action="'.dol_escape_htmltag($switchLangUrl).'" class="cpcc-lang-switch-form">';
+    print '<input type="hidden" name="token" value="'.newToken().'">';
+    print '<input type="hidden" name="lang" value="'.dol_escape_htmltag($nextLang).'">';
+    print '<input type="hidden" name="return_url" value="'.dol_escape_htmltag($returnUrl).'">';
+    print '<button type="submit" class="cpcc-lang-switch-btn" title="'.dol_escape_htmltag($nextLangTitle).'" aria-label="'.dol_escape_htmltag($nextLangTitle).'"><span class="fas fa-globe" aria-hidden="true"></span> <span>'.dol_escape_htmltag($nextLangLabel).'</span></button>';
+    print '</form>';
+    print '<a class="cpcc-logout-link" data-cpcc-logout href="'.dol_escape_htmltag(DOL_URL_ROOT.'/user/logout.php').'"><span class="fas fa-sign-out-alt" aria-hidden="true"></span><span><b>'.($isArabic ? 'تسجيل الخروج' : 'Logout').'</b></span></a>';
     print '</nav></header>';
     print '<dialog class="cpcc-logout-dialog" data-cpcc-logout-dialog aria-labelledby="cpcc-logout-title" aria-describedby="cpcc-logout-message">';
-    print '<form method="dialog" dir="rtl">';
-    print '<h2 id="cpcc-logout-title">تأكيد تسجيل الخروج</h2>';
-    print '<p id="cpcc-logout-message">هل تريد حقًا تسجيل الخروج؟<br><span lang="en" dir="ltr">Are you sure you want to log out?</span></p>';
+    print '<form method="dialog" dir="'.$dir.'">';
+    print '<h2 id="cpcc-logout-title">'.($isArabic ? 'تأكيد تسجيل الخروج' : 'Confirm Logout').'</h2>';
+    print '<p id="cpcc-logout-message">'.($isArabic ? 'هل تريد حقًا تسجيل الخروج؟' : 'Are you sure you want to log out?').'</p>';
     print '<div class="cpcc-logout-actions">';
-    print '<button type="submit" value="cancel" data-cpcc-logout-cancel>إلغاء / Cancel</button>';
-    print '<button type="button" class="cpcc-logout-confirm" data-cpcc-logout-confirm>تسجيل الخروج / Logout</button>';
+    print '<button type="submit" value="cancel" data-cpcc-logout-cancel>'.($isArabic ? 'إلغاء' : 'Cancel').'</button>';
+    print '<button type="button" class="cpcc-logout-confirm" data-cpcc-logout-confirm>'.($isArabic ? 'تسجيل الخروج' : 'Logout').'</button>';
     print '</div></form></dialog>';
     print '<script src="'.dol_escape_htmltag(cpcc_portal_asset('/custom/chinaplanetcustomercenter/js/portal.js')).'" defer></script>';
     print '<script src="'.dol_escape_htmltag(dol_buildpath('/chinaplanetcustomercenter/js/logout-confirm.js', 1)).'" defer></script>';
@@ -960,6 +992,57 @@ function cpcc_portal_customer_gallery_content_url($publicToken, $preview = false
     return dol_buildpath('/chinaplanetcustomercenter/download.php', 1).'?'.http_build_query($parameters);
 }
 
+/** Format bytes consistently as human-readable KB/MB/GB wrapped for safe RTL/LTR display. */
+function cpcc_portal_format_file_size($bytes)
+{
+    $bytes = max(0, (int) $bytes);
+    if ($bytes < 1024) return $bytes.' B';
+    $units = array('KB', 'MB', 'GB', 'TB');
+    $value = $bytes / 1024;
+    $unitIndex = 0;
+    while ($value >= 1024 && $unitIndex < count($units) - 1) {
+        $value /= 1024;
+        $unitIndex++;
+    }
+    return number_format($value, $value >= 100 ? 0 : 1, '.', ',').' '.$units[$unitIndex];
+}
+
+/** Turn raw MD5/UUID hash filenames into readable gallery labels while preserving meaningful names. */
+function cpcc_portal_friendly_media_name($originalName, $kind = 'image', $index = 1)
+{
+    $name = trim((string) $originalName);
+    if ($name === '') return $kind === 'video' ? 'فيديو / Video '.$index : 'صورة / Photo '.$index;
+    $stem = pathinfo($name, PATHINFO_FILENAME);
+    $ext = strtoupper((string) pathinfo($name, PATHINFO_EXTENSION));
+    $looksHashed = (bool) preg_match('/^[a-f0-9]{24,}$/i', $stem)
+        || (bool) preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i', $stem);
+    if (!$looksHashed) return $name;
+    if ($kind === 'video') return 'فيديو / Video '.$index.($ext !== '' ? ' ('.$ext.')' : '');
+    if ($kind === 'image') return 'صورة / Photo '.$index.($ext !== '' ? ' ('.$ext.')' : '');
+    return 'ملف / File '.$index.($ext !== '' ? ' ('.$ext.')' : '');
+}
+
+/** Render one shared zero-dependency lightbox modal & listener (emitted at most once per request). */
+function cpcc_portal_gallery_lightbox_once()
+{
+    static $emitted = false;
+    if ($emitted) return '';
+    $emitted = true;
+    return '<div id="cpcc-lightbox" class="cpcc-lightbox" hidden role="dialog" aria-modal="true" aria-label="Image preview / معاينة الصورة">'
+        .'<button type="button" class="cpcc-lightbox-close" aria-label="Close / إغلاق">&times;</button>'
+        .'<figure class="cpcc-lightbox-figure"><img alt=""><figcaption><span class="cpcc-lightbox-caption"></span><a class="cpcc-doc-btn is-confirm cpcc-lightbox-download" href="#" download><i class="fas fa-download" aria-hidden="true"></i> تنزيل / Download</a></figcaption></figure>'
+        .'</div>'
+        .'<script>(function(){if(window.__cpccLightboxInit)return;window.__cpccLightboxInit=1;'
+        .'var lb=document.getElementById("cpcc-lightbox");if(!lb)return;'
+        .'var img=lb.querySelector("img"),cap=lb.querySelector(".cpcc-lightbox-caption"),dl=lb.querySelector(".cpcc-lightbox-download"),closeBtn=lb.querySelector(".cpcc-lightbox-close");'
+        .'function hide(){lb.hidden=true;img.src="";}'
+        .'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a.cpcc-gallery-preview[data-lightbox-src]");if(!a)return;e.preventDefault();img.src=a.getAttribute("data-lightbox-src");img.alt=a.getAttribute("data-lightbox-caption")||"";cap.textContent=img.alt;dl.href=a.getAttribute("href")||"#";lb.hidden=false;closeBtn.focus();});'
+        .'closeBtn.addEventListener("click",hide);'
+        .'lb.addEventListener("click",function(e){if(e.target===lb)hide();});'
+        .'document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!lb.hidden)hide();});'
+        .'})();</script>';
+}
+
 /** Render safe gallery items shared by the shipment card and Documents page. */
 function cpcc_portal_customer_gallery_items_html(array $items)
 {
@@ -968,28 +1051,31 @@ function cpcc_portal_customer_gallery_items_html(array $items)
     if (empty($items)) return '<div class="cpcc-gallery-empty"><span class="fas fa-photo-video" aria-hidden="true"></span><strong>'.dol_escape_htmltag($langs->trans('CPLGalleryCustomerEmpty')).'</strong><small>'.dol_escape_htmltag($langs->trans('CPLGalleryCustomerEmptyHint')).'</small></div>';
 
     $html = '<div class="cpcc-gallery-grid">';
+    $mediaIndex = 0;
     foreach ($items as $item) {
+        $mediaIndex++;
         $downloadUrl = cpcc_portal_customer_gallery_content_url($item->public_token, false);
         $isImage = (string) $item->item_kind === 'image';
         $isVideo = (string) $item->item_kind === 'video';
+        $displayName = cpcc_portal_friendly_media_name($item->original_name, (string) $item->item_kind, $mediaIndex);
         $html .= '<article class="cpcc-gallery-item'.($isImage ? ' is-image' : ($isVideo ? ' is-video' : '')).'">';
         if ($isImage) {
             $previewUrl = cpcc_portal_customer_gallery_content_url($item->public_token, true);
-            $html .= '<a class="cpcc-gallery-preview" href="'.dol_escape_htmltag($downloadUrl).'" aria-label="'.dol_escape_htmltag($item->original_name).'">';
-            $html .= '<img loading="lazy" src="'.dol_escape_htmltag($previewUrl).'" alt="'.dol_escape_htmltag($item->original_name).'">';
+            $html .= '<a class="cpcc-gallery-preview" href="'.dol_escape_htmltag($downloadUrl).'" data-lightbox-src="'.dol_escape_htmltag($previewUrl).'" data-lightbox-caption="'.dol_escape_htmltag($displayName).'" title="'.dol_escape_htmltag($item->original_name).'" aria-label="'.dol_escape_htmltag($displayName).'">';
+            $html .= '<img loading="lazy" decoding="async" src="'.dol_escape_htmltag($previewUrl).'" alt="'.dol_escape_htmltag($displayName).'">';
             $html .= '</a>';
         } elseif ($isVideo) {
             $previewUrl = cpcc_portal_customer_gallery_content_url($item->public_token, true);
-            $html .= '<video controls playsinline preload="none" src="'.dol_escape_htmltag($previewUrl).'" aria-label="'.dol_escape_htmltag($item->original_name).'"></video>';
+            $html .= '<video controls playsinline preload="none" src="'.dol_escape_htmltag($previewUrl).'" aria-label="'.dol_escape_htmltag($displayName).'"></video>';
         } else {
             $html .= '<span class="cpcc-gallery-file-icon fas fa-file-download" aria-hidden="true"></span>';
         }
-        $html .= '<div class="cpcc-gallery-item-copy"><strong>'.dol_escape_htmltag($item->original_name).'</strong>';
-        $html .= '<small>'.dol_escape_htmltag(dol_print_size((int) $item->file_size)).'</small>';
+        $html .= '<div class="cpcc-gallery-item-copy"><strong title="'.dol_escape_htmltag($item->original_name).'"><bdi>'.dol_escape_htmltag($displayName).'</bdi></strong>';
+        $html .= '<small><bdi dir="ltr">'.dol_escape_htmltag(cpcc_portal_format_file_size((int) $item->file_size)).'</bdi></small>';
         $html .= '<a class="cpcc-gallery-download" href="'.dol_escape_htmltag($downloadUrl).'">'.dol_escape_htmltag($langs->trans('CPLGalleryDownload')).'</a></div>';
         $html .= '</article>';
     }
-    return $html.'</div>';
+    return $html.'</div>'.cpcc_portal_gallery_lightbox_once();
 }
 
 /** Split authorized publications by origin first, then by verified media type. */
@@ -1007,7 +1093,7 @@ function cpcc_portal_customer_shipment_file_groups(array $items)
 function cpcc_portal_customer_upload_items_html(array $items)
 {
     global $langs;
-    if (empty($items)) return '<div class="cpcc-gallery-empty cpcc-document-empty"><span class="fas fa-cloud-upload-alt" aria-hidden="true"></span><strong>'.dol_escape_htmltag($langs->trans('CPLCustomerUploadedFilesEmpty')).'</strong><small>'.dol_escape_htmltag($langs->trans('CPLCustomerUploadedFilesEmptyHint')).'</small></div>';
+    if (empty($items)) return '<div class="cpcc-gallery-empty cpcc-document-empty"><span class="fas fa-folder-open" aria-hidden="true"></span><strong>'.dol_escape_htmltag($langs->trans('CPLCustomerUploadedFilesEmpty')).'</strong><small>'.dol_escape_htmltag($langs->trans('CPLCustomerUploadedFilesEmptyHint')).'</small></div>';
     $statusKeys = array(
         'waiting_receive'=>'CPLCustomerUploadStatusWaitingReceive',
         'received'=>'CPLCustomerUploadStatusReceived',
@@ -1019,8 +1105,9 @@ function cpcc_portal_customer_upload_items_html(array $items)
         $status = !empty($item->customer_upload_status) ? (string)$item->customer_upload_status : 'waiting_receive';
         if (!isset($statusKeys[$status])) $status = 'waiting_receive';
         $downloadUrl = cpcc_portal_customer_gallery_content_url($item->public_token, false);
-        $html .= '<article class="cpcc-shipment-document cpcc-customer-uploaded-file"><span class="fas fa-cloud-upload-alt" aria-hidden="true"></span><div><strong>'.dol_escape_htmltag($item->original_name).'</strong>';
-        $html .= '<small>'.dol_escape_htmltag(dol_print_size((int)$item->file_size)).' · '.dol_escape_htmltag($langs->trans('CPLDocumentCustomerUpload')).'</small>';
+        $html .= '<article class="cpcc-shipment-document cpcc-customer-uploaded-file"><span class="fas fa-file-alt" aria-hidden="true"></span><div><strong><bdi>'.dol_escape_htmltag($item->original_name).'</bdi></strong>';
+        $uploadedAt = !empty($item->date_publication) ? dol_print_date(is_numeric($item->date_publication) ? (int) $item->date_publication : strtotime((string) $item->date_publication), '%Y-%m-%d %H:%M') : '';
+        $html .= '<small><bdi dir="ltr">'.dol_escape_htmltag(cpcc_portal_format_file_size((int)$item->file_size)).'</bdi> · <bdi>'.dol_escape_htmltag($langs->trans('CPLDocumentCustomerUpload')).'</bdi>'.($uploadedAt !== '' ? ' · <bdi dir="ltr">'.dol_escape_htmltag($uploadedAt).'</bdi>' : '').'</small>';
         foreach ((array)($item->events ?? array()) as $event) {
             if (empty($event->note_public) || !in_array((string)$event->event_type, array('customer_upload','customer_upload_status'), true)) continue;
             $html .= '<p class="cpcc-document-event"><b>'.dol_escape_htmltag($event->actor_type === 'customer' ? $langs->trans('CPLCustomer') : $langs->trans('CPLChinaPlanetTeam')).':</b> '.nl2br(dol_escape_htmltag($event->note_public)).'</p>';
@@ -1039,13 +1126,17 @@ function cpcc_portal_customer_document_items_html(array $items, $shipmentId = 0)
         return '<div class="cpcc-gallery-empty cpcc-document-empty"><span class="fas fa-file-download" aria-hidden="true"></span><strong>'.dol_escape_htmltag($langs->trans('CPLShipmentDocumentsEmpty')).'</strong><small>'.dol_escape_htmltag($langs->trans('CPLShipmentDocumentsEmptyHint')).'</small></div>';
     }
 
+    $shipmentId = (int) $shipmentId;
+    $cardActionUrl = $shipmentId > 0 ? dol_buildpath('/chinaplanetlogistics/card.php', 1).'?id='.$shipmentId.'#shipment-documents' : '';
     $html = '<div class="cpcc-shipment-documents-list">';
     foreach ($items as $item) {
         $downloadUrl = cpcc_portal_customer_gallery_content_url($item->public_token, false);
-        $html .= '<article class="cpcc-shipment-document"><span class="fas fa-file-download" aria-hidden="true"></span><div><strong>'.dol_escape_htmltag($item->original_name).'</strong>';
+        $responseStatus = (string) ($item->response_status ?? '');
+        $html .= '<article class="cpcc-shipment-document"><span class="fas fa-file-download" aria-hidden="true"></span><div><strong><bdi>'.dol_escape_htmltag($item->original_name).'</bdi></strong>';
         $statusKey = array('awaiting_confirmation'=>'CPLDocumentAwaitingConfirmation','confirmed'=>'CPLDocumentConfirmed','amendment_requested'=>'CPLDocumentAmendmentRequested','customer_upload'=>'CPLDocumentCustomerUpload');
-        $status = isset($statusKey[(string)$item->response_status]) ? $statusKey[(string)$item->response_status] : 'CPLDocumentPublished';
-        $html .= '<small>'.dol_escape_htmltag(dol_print_size((int) $item->file_size)).' · '.dol_escape_htmltag($langs->trans($status)).'</small>';
+        $status = isset($statusKey[$responseStatus]) ? $statusKey[$responseStatus] : 'CPLDocumentPublished';
+        $docPublishedAt = !empty($item->date_publication) ? dol_print_date(is_numeric($item->date_publication) ? (int) $item->date_publication : strtotime((string) $item->date_publication), '%Y-%m-%d %H:%M') : '';
+        $html .= '<small><bdi dir="ltr">'.dol_escape_htmltag(cpcc_portal_format_file_size((int) $item->file_size)).'</bdi> · <bdi class="cpcc-doc-status-text status-'.dol_escape_htmltag($responseStatus !== '' ? $responseStatus : 'published').'">'.dol_escape_htmltag($langs->trans($status)).'</bdi>'.($docPublishedAt !== '' ? ' · <bdi dir="ltr">'.dol_escape_htmltag($docPublishedAt).'</bdi>' : '').'</small>';
         $hasEventNote = false;
         foreach ((array)($item->events ?? array()) as $event) {
             if (empty($event->note_public)) continue;
@@ -1054,22 +1145,64 @@ function cpcc_portal_customer_document_items_html(array $items, $shipmentId = 0)
         }
         if (!$hasEventNote && !empty($item->response_note)) $html .= '<p class="cpcc-document-note">'.nl2br(dol_escape_htmltag($item->response_note)).'</p>';
         $html .= '</div><div class="cpcc-document-actions"><a class="cpcc-gallery-download" href="'.dol_escape_htmltag($downloadUrl).'">'.dol_escape_htmltag($langs->trans('CPLGalleryDownload')).'</a>';
+        if ($cardActionUrl !== '' && !empty($item->public_token) && (string) ($item->source_origin ?? 'staff') === 'staff' && (string) ($item->item_kind ?? 'document') === 'document') {
+            $token = newToken();
+            $pubToken = dol_escape_htmltag((string) $item->public_token);
+            $html .= '<div class="cpcc-doc-response-controls">';
+            if ($responseStatus !== 'confirmed') {
+                $html .= '<form method="POST" action="'.dol_escape_htmltag($cardActionUrl).'" class="cpcc-doc-confirm-form">';
+                $html .= '<input type="hidden" name="token" value="'.$token.'">';
+                $html .= '<input type="hidden" name="action" value="customer_document_confirm">';
+                $html .= '<input type="hidden" name="publication" value="'.$pubToken.'">';
+                $html .= '<button type="submit" class="cpcc-doc-btn is-confirm"><i class="fas fa-check-circle" aria-hidden="true"></i> تأكيد / Confirm</button>';
+                $html .= '</form>';
+            }
+            $html .= '<details class="cpcc-doc-amend-details">';
+            $html .= '<summary class="cpcc-doc-btn is-amend"><i class="fas fa-edit" aria-hidden="true"></i> طلب تعديل / Request amendment</summary>';
+            $html .= '<form method="POST" action="'.dol_escape_htmltag($cardActionUrl).'" class="cpcc-doc-amend-form">';
+            $html .= '<input type="hidden" name="token" value="'.$token.'">';
+            $html .= '<input type="hidden" name="action" value="customer_document_amend">';
+            $html .= '<input type="hidden" name="publication" value="'.$pubToken.'">';
+            $html .= '<textarea name="response_note" rows="2" maxlength="2000" required placeholder="اكتب التعديل المطلوب / Describe the amendment needed"></textarea>';
+            $html .= '<button type="submit" class="cpcc-doc-btn is-submit">إرسال الطلب / Send request</button>';
+            $html .= '</form></details>';
+            $html .= '</div>';
+        }
         $html .= '</div></article>';
     }
     return $html.'</div>';
+}
+
+/** Reusable native customer upload form posting to card.php's existing handler. */
+function cpcc_portal_customer_upload_form_html($shipmentId, $compact = false)
+{
+    $shipmentId = (int) $shipmentId;
+    if ($shipmentId <= 0) return '';
+    $uploadActionUrl = dol_buildpath('/chinaplanetlogistics/card.php', 1).'?id='.$shipmentId.'#shipment-documents';
+    $form = '<form method="POST" action="'.dol_escape_htmltag($uploadActionUrl).'" enctype="multipart/form-data" class="cpcc-customer-upload-form'.($compact ? ' is-compact' : '').'">';
+    $form .= '<input type="hidden" name="token" value="'.newToken().'">';
+    $form .= '<input type="hidden" name="action" value="customer_document_upload">';
+    $form .= '<label class="cpcc-customer-upload-label"><i class="fas fa-upload" aria-hidden="true"></i> رفع ملف للشحنة / Upload a file<input type="file" name="customer_file" required></label>';
+    $form .= '<input type="text" name="response_note" maxlength="2000" placeholder="ملاحظة اختيارية / Optional note">';
+    $form .= '<button type="submit" class="cpcc-doc-btn is-confirm"><i class="fas fa-paper-plane" aria-hidden="true"></i> رفع / Upload</button>';
+    $form .= '</form>';
+    if (!$compact) return $form;
+    return '<details class="cpcc-doc-upload-details"><summary class="cpcc-doc-btn is-upload"><i class="fas fa-cloud-upload-alt" aria-hidden="true"></i> رفع ملف / Upload file</summary>'.$form.'</details>';
 }
 
 /** Customer projection shared by shipment details and the Documents page. */
 function cpcc_portal_customer_shipment_files_html($db, $user, $shipment)
 {
     global $langs;
+    $shipmentId = (int) $shipment->id;
     $groups = cpcc_portal_customer_shipment_file_groups(cpcc_portal_customer_gallery_items($db, $user, $shipment));
     $html = '<section id="shipment-documents" class="cpl-panel cpcc-shipment-documents" aria-labelledby="cpcc-documents-title">';
     $html .= '<div class="cpl-section-title cpcc-gallery-title"><div><span>'.dol_escape_htmltag($langs->trans('CPLShipmentDocumentsEyebrow')).'</span><h2 id="cpcc-documents-title">'.dol_escape_htmltag($langs->trans('CPLShipmentDocumentsTitle')).'</h2></div><b>'.count($groups['documents']).'</b></div>';
-    $html .= cpcc_portal_customer_document_items_html($groups['documents'], (int)$shipment->id);
+    $html .= cpcc_portal_customer_document_items_html($groups['documents'], $shipmentId);
     if (cpcc_portal_collaboration_schema_ready($db)) {
         $html .= '<div class="cpcc-customer-uploaded-section"><div class="cpcc-subsection-title"><div><span>'.dol_escape_htmltag($langs->trans('CPLCustomerUploadedFilesEyebrow')).'</span><h3>'.dol_escape_htmltag($langs->trans('CPLCustomerUploadedFilesTitle')).'</h3></div><b>'.count($groups['customer_uploads']).'</b></div>';
-        $html .= cpcc_portal_customer_upload_items_html($groups['customer_uploads']).'</div>';
+        $html .= cpcc_portal_customer_upload_items_html($groups['customer_uploads']);
+        $html .= cpcc_portal_customer_upload_form_html($shipmentId, false).'</div>';
         $events = cpcc_portal_shipment_collaboration_events($db, $shipment);
         $originalStatuses = cpcc_portal_original_document_statuses(); $latestOriginal = ''; $originalReceived = false;
         foreach ($events as $event) { if ($event->event_type === 'original_document_status') $latestOriginal = (string)$event->status_code; if ($event->event_type === 'original_documents_received') $originalReceived = true; }
