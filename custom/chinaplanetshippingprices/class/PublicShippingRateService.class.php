@@ -31,6 +31,7 @@ class PublicShippingRateService
     const TOKEN_TTL = 600;
     const RESULT_LIMIT = 20;
 
+    private $db;
     private $prices;
     private $entity;
     private $tokenKey;
@@ -39,6 +40,7 @@ class PublicShippingRateService
     public function __construct($db, $entity = null, $tokenKey = null, $now = null, $priceService = null)
     {
         $this->entity = $entity === null ? (int) $GLOBALS['conf']->entity : (int) $entity;
+        $this->db = $db;
         $this->prices = $priceService ?: new ShippingPriceService($db, $this->entity);
         $configuredKey = $tokenKey === null ? (string) getenv('CHINAPLANET_PUBLIC_RATE_TOKEN_KEY') : (string) $tokenKey;
         if ($tokenKey === null && strlen($configuredKey) < 32 && function_exists('getDolGlobalString')) {
@@ -72,6 +74,7 @@ class PublicShippingRateService
         });
 
         $results = array();
+        $sailings = $this->sailingDetails(array_slice(array_keys($pricedResults), 0, self::RESULT_LIMIT));
         foreach ($pricedResults as $entry) {
             if (count($results) >= self::RESULT_LIMIT) break;
             $priced = $entry['priced'];
@@ -84,9 +87,77 @@ class PublicShippingRateService
                 'fingerprint' => (string) $priced['fingerprint'],
                 'exp' => $this->now + self::TOKEN_TTL,
             );
-            $results[] = $this->publicProjection($priced, $this->encryptToken($tokenPayload));
+            $card = $this->publicProjection($priced, $this->encryptToken($tokenPayload));
+            if (isset($sailings[$priced['rate_id']])) $card['sailing'] = $sailings[$priced['rate_id']];
+            $results[] = $card;
         }
         return array('results' => $results);
+    }
+
+    // Resolve only the IDs chosen by the public price search. Never return the report or notes.
+    private function sailingDetails(array $rateIds)
+    {
+        if (!$rateIds || !$this->db) return array();
+        $sql = "SELECT r.rowid, JSON_EXTRACT(IF(JSON_VALID(b.report_json),b.report_json,'{}'),";
+        $sql .= " CONCAT('$.schedule.\"',r.source_row,'\"')) AS sailing";
+        $sql .= " FROM ".MAIN_DB_PREFIX."chinaplanetsp_rate r INNER JOIN ".MAIN_DB_PREFIX."chinaplanetsp_batch b";
+        $sql .= " ON b.entity=r.entity AND b.rowid=r.fk_batch AND b.status=2";
+        $sql .= " WHERE r.entity=".$this->entity." AND r.status=1 AND r.is_current=1 AND r.public_visible=1";
+        $sql .= " AND r.rowid IN (".implode(',', array_map('intval', $rateIds)).")";
+        $res = $this->db->query($sql);
+        $out = array();
+        if (!$res) return $out;
+        while ($row = $this->db->fetch_object($res)) {
+            $entry = json_decode((string) $row->sailing, true);
+            if (is_array($entry)) $out[(int) $row->rowid] = self::publicSailing($entry);
+        }
+        return $out;
+    }
+
+    private static function publicSailing(array $entry)
+    {
+        $field = static function ($name) use ($entry) {
+            return is_string($entry[$name] ?? null) ? trim($entry[$name]) : '';
+        };
+        $vessel = preg_replace('/ +/', ' ', $field('vessel'));
+        if (preg_match('/^周三六驳船接青岛大船([A-Z0-9 ]+) [0-9.]+号$/uD', $vessel, $match)) $vessel = $match[1];
+        // Accept vessel identifiers with voyage codes, never prose from the V/V column.
+        if (!preg_match('~^[A-Z][A-Z0-9-]*(?: [A-Z0-9-]+){0,5}(?: ?/ ?| |-)[A-Z]{0,3}[0-9][A-Z0-9-]{1,10} ?[A-Za-z0-9]$~D', $vessel)
+            && !preg_match('/^KOTA (CEMPAKA|GADANG)$/D', $vessel)) $vessel = '';
+        if (strlen($vessel) > 64 || preg_match('/\b(USD|RMB|CNY|COST|PRICE|AGENT|INTERNAL|MARGIN|PRIVATE|NOTE|PHONE|CONTACT)\b/', $vessel)) $vessel = '';
+        $etd = $field('etd');
+        if (preg_match('/^([0-9]{1,2}) ([A-Z][a-z]{2})(?: \((?:verify year|earliest|delayed|rollover)\))?$/D', $etd, $m)) {
+            $month = array_search($m[2], explode(' ', '- Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'), true);
+            $etd = $month && checkdate($month, (int) $m[1], 2000) ? sprintf('%02d-%02d', $month, $m[1]) : '';
+        } elseif (!self::sailingDate($etd)) $etd = '';
+
+        $raw = $field('cutoff');
+        $cutoffs = array();
+        $status = 'pending';
+        if (strpos($raw, 'PAST - reconfirm') !== false) {
+            $status = 'past';
+        } elseif (strpos($raw, 'fully booked') !== false) {
+            $status = 'full';
+        } elseif (!preg_match('/TBC/i', $raw)) {
+            $port = '';
+            foreach (preg_split('~ (?:/|\|) ~', $raw) as $part) {
+                if (in_array($part, array('Nansha','Shekou','Yantian','Dachan'), true)) {
+                    $port = $part;
+                    continue;
+                }
+                if (!preg_match('/^(?:(Nansha|Shekou|Yantian|Dachan) )?(\d{4}-\d{2}-\d{2})(?: (?:est\.|\(.*\)|MSC .*))?$/D', $part, $m)
+                    || !self::sailingDate($m[2])) continue;
+                if ($m[1] !== '') $port = $m[1];
+                $cutoffs[] = array('terminal'=>$port, 'date'=>$m[2]);
+            }
+            if ($cutoffs) $status = preg_match('/RECHECK|TODAY/i', $raw) ? 'recheck' : (strpos($raw,'est.') !== false ? 'estimated' : 'listed');
+        }
+        return array('vessel_voyage'=>$vessel, 'etd'=>$etd, 'cutoffs'=>array_slice($cutoffs,0,4), 'cutoff_status'=>$status);
+    }
+
+    private static function sailingDate($date)
+    {
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $date, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
     }
 
     public function routeOptions(array $input)

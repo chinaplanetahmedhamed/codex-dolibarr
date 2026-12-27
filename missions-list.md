@@ -78,3 +78,7 @@ M121 managedposition2026-11-03: [report](docs/REPORTS/M121_MANAGED_POSITION_2026
 ## M155 — Multi-port shipping price imports, 2026-12-27
 
 Owner Ahmed Hamed. Codex implementation and local verification. [Import contract](docs/MISSIONS/M155_MULTI_PORT_RATES.md). No runtime or publication changes.
+
+## M156 • Public sailing details, 2026-12-27
+
+Ahmed Hamed owns the public display scope. Codex implements the ERP projection and Moaz cards in codex/m156-public-sailing-cards. Associate each published sailing by its own rate and source row. Preserve prices, validity, carrier notes policy and selection tokens.
