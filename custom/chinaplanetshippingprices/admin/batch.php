@@ -135,8 +135,19 @@ print '</div>';
 if (!$rates) {
     print '<div class="warning">No accepted prices were found in this batch. Do not publish it.</div>';
 } else {
-    print '<div class="div-table-responsive chinaplanetsp-review-table"><table class="noborder centpercent"><tr class="liste_titre"><th>Source row</th><th>POL</th><th>Country</th><th>POD</th><th>Shipping line / lane</th><th>Service</th><th>Container</th><th class="right">Supplier cost</th><th class="right">Sale price</th></tr>';
-    foreach ($rates as $rate) print '<tr><td>'.(int)$rate->source_row.'</td><td>'.dol_escape_htmltag($rate->pol).'</td><td>'.dol_escape_htmltag($rate->destination_country ?: 'UNMAPPED').'</td><td>'.dol_escape_htmltag($rate->pod).'</td><td><strong>'.dol_escape_htmltag($rate->shipping_line).'</strong><small>'.dol_escape_htmltag($rate->region_label).'</small></td><td>'.dol_escape_htmltag(ucfirst($rate->service_type)).'</td><td>'.dol_escape_htmltag($rate->container_type).'</td><td class="right">'.price($rate->cost_price).'</td><td class="right"><strong>'.price($rate->sale_price).'</strong></td></tr>';
+    $showSchedule = $canReviewTranslations && !empty($report['schedule']);
+    $scheduleHeader = $showSchedule ? '<th>Cut-off / الإقفال</th><th>ETD / الإبحار</th><th>Vessel / Voyage</th><th>Original row</th>' : '';
+    print '<div class="div-table-responsive chinaplanetsp-review-table"><table class="noborder centpercent"><tr class="liste_titre"><th>Source row</th><th>POL</th><th>Country</th><th>POD</th><th>Shipping line / lane</th>'.$scheduleHeader.'<th>Service</th><th>Container</th><th class="right">Supplier cost</th><th class="right">Sale price</th></tr>';
+    foreach ($rates as $rate) {
+        $scheduleCells = '';
+        if ($showSchedule) {
+            $entry = $report['schedule'][(int) $rate->source_row] ?? array();
+            foreach (array('cutoff','etd','vessel','source') as $field) {
+                $scheduleCells .= '<td>'.dol_escape_htmltag($entry[$field] ?? '').'</td>';
+            }
+        }
+        print '<tr><td>'.(int)$rate->source_row.'</td><td>'.dol_escape_htmltag($rate->pol).'</td><td>'.dol_escape_htmltag($rate->destination_country ?: 'UNMAPPED').'</td><td>'.dol_escape_htmltag($rate->pod).'</td><td><strong>'.dol_escape_htmltag($rate->shipping_line).'</strong><small>'.dol_escape_htmltag($rate->region_label).'</small></td>'.$scheduleCells.'<td>'.dol_escape_htmltag(ucfirst($rate->service_type)).'</td><td>'.dol_escape_htmltag($rate->container_type).'</td><td class="right">'.price($rate->cost_price).'</td><td class="right"><strong>'.price($rate->sale_price).'</strong></td></tr>';
+    }
     print '</table></div>';
 }
 print '</section>';

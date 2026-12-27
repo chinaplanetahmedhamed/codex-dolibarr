@@ -208,6 +208,24 @@ class ShippingPriceImporter
 
     private function inspectSheet($sheet)
     {
+        // Explicit per-row ports must never fall back to the global loading port.
+        $header = array('POL','Shipping Line','POD','Route','20GP USD','40GP USD','40HQ USD',
+            'Cut-off','ETD','Vessel / Voyage','Region','Source row','Internal notes','Effective date');
+        if ($this->cellValue($sheet, 1, 1) === 'POL' && $this->cellValue($sheet, 5, 1) === '20GP USD') {
+            foreach ($header as $index => $expected) {
+                if ($this->cellValue($sheet, $index + 1, 1) !== $expected) {
+                    throw new RuntimeException('Invalid multi-port heading. Expected '.$expected.' at column '.($index + 1));
+                }
+            }
+            $date = trim((string) $this->cellValue($sheet, 14, 2));
+            if (!preg_match('/^(20[0-9]{2})-([0-9]{2})-([0-9]{2})$/D', $date, $m)
+                || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+                throw new RuntimeException('Use YYYY-MM-DD text for the effective date.');
+            }
+            return array('header_row'=>1, 'container_row'=>1, 'origin_col'=>1, 'pod_col'=>3, 'route_col'=>4,
+                'price_cols'=>array(5=>'20GP', 6=>'40GP', 7=>'40HQ'), 'notes_col'=>13,
+                'price_group'=>'multi_port_usd', 'effective_date'=>$date);
+        }
         $maxRow = min(20, $sheet->getHighestDataRow());
         $maxCol = min(30, \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($sheet->getHighestDataColumn()));
         $headerRow = 0; $podCol = 0; $tariffStart = 0; $costStart = 0; $notesCol = 0;
@@ -249,12 +267,23 @@ class ShippingPriceImporter
     private function parseSheet($sheet, array $meta, $ignoreBelow, $currency)
     {
         $rows = array(); $ignored = array(); $warnings = array(); $lastOrigin = '';
+        $explicit = $meta['price_group'] === 'multi_port_usd';
+        if ($explicit && $currency !== 'USD') throw new RuntimeException('Multi-port USD sheet requires USD currency.');
+        $schedule = array();
         $highest = $sheet->getHighestDataRow();
         for ($r = $meta['container_row'] + 1; $r <= $highest; $r++) {
             $origin = trim((string) $this->cellValue($sheet, $meta['origin_col'], $r));
-            if ($origin !== '') $lastOrigin = $origin; else $origin = $lastOrigin;
             $podRaw = trim((string) $this->cellValue($sheet, $meta['pod_col'], $r));
-            if ($podRaw === '' || $origin === '') continue;
+            if ($explicit) {
+                $fields = array();
+                for ($col = 1; $col <= 14; $col++) $fields[$col] = trim((string) $this->cellValue($sheet, $col, $r));
+                if (implode('', $fields) === '') continue;
+                $originData = self::explicitOrigin($fields, $r, $meta['effective_date']);
+            } else {
+                if ($origin !== '') $lastOrigin = $origin; else $origin = $lastOrigin;
+                if ($podRaw === '' || $origin === '') continue;
+                $originData = $this->parseOrigin($origin);
+            }
             $resolvedDestination = $this->portResolver->resolveList($podRaw, true);
             $destinations = array();
             if ($resolvedDestination['status'] === 'matched') {
@@ -273,7 +302,6 @@ class ShippingPriceImporter
                 $warnings['country:'.$podRaw] = $warningLabel.$podRaw;
             }
             $route = trim((string) $this->cellValue($sheet, $meta['route_col'], $r));
-            $originData = $this->parseOrigin($origin);
             if ($originData['line'] === 'UNKNOWN') $warnings['line:'.$origin] = 'Unmapped shipping line: '.$origin;
             $foundPrice = false; $acceptedPrices = array();
             foreach ($meta['price_cols'] as $col => $container) {
@@ -295,6 +323,10 @@ class ShippingPriceImporter
             }
             if (!$foundPrice) $ignored[] = array('row' => $r, 'cell' => '', 'reason' => 'no_usable_price', 'value' => $podRaw);
             if (!$acceptedPrices) continue;
+            if ($explicit) {
+                $schedule[$r] = array('cutoff'=>$fields[8] ?: 'TBC', 'etd'=>$fields[9],
+                    'vessel'=>$fields[10], 'source'=>$fields[12]);
+            }
             $notesRaw = (string) $this->cellValue($sheet, $meta['notes_col'], $r);
             $notes = ShippingNoteTranslationService::normalizeSource($notesRaw);
             $translation = $this->translationForNote($notes);
@@ -316,7 +348,7 @@ class ShippingPriceImporter
         }
         return array(
             'sheet' => $sheet->getTitle(), 'effective_date' => $meta['effective_date'], 'price_group' => $meta['price_group'],
-            'rows' => $rows, 'ignored' => $ignored, 'warnings' => array_values($warnings),
+            'schedule' => $schedule, 'rows' => $rows, 'ignored' => $ignored, 'warnings' => array_values($warnings),
             'total_rows' => max(0, $highest - $meta['container_row']),
         );
     }
@@ -329,6 +361,7 @@ class ShippingPriceImporter
             'price_group' => $parsed['price_group'], 'ignored' => array_slice($parsed['ignored'], 0, 1000),
             'warnings' => $parsed['warnings'], 'truncated_ignored' => count($parsed['ignored']) > 1000,
         );
+        if (!empty($parsed['schedule'])) $report['schedule'] = $parsed['schedule'];
         $this->db->begin();
         $sql = "INSERT INTO ".MAIN_DB_PREFIX."chinaplanetsp_batch(entity,ref,source_name,original_name,stored_file,file_hash,source_sheet,effective_date,import_mode,replacement_scope,ignore_below,currency_code,total_rows,accepted_rows,ignored_rows,warning_count,status,report_json,fk_user_creat,date_creation) VALUES(";
         $sql .= $this->entity.",'".$this->db->escape($ref)."','".$this->db->escape($context['source_name'])."','".$this->db->escape($context['original_name'])."','".$this->db->escape($context['stored_file'])."','".$this->db->escape($context['file_hash'])."','".$this->db->escape($parsed['sheet'])."','".$this->db->escape($parsed['effective_date'])."','".$this->db->escape($context['mode'])."','".$this->db->escape($context['replacement_scope'])."',".price2num($context['ignore_below']).",'".$this->db->escape($context['currency'])."',".(int) $parsed['total_rows'].",".count($parsed['rows']).",".count($parsed['ignored']).",".count($parsed['warnings']).",0,'".$this->db->escape(json_encode($report, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))."',".(int) $this->user->id.",'".$this->db->idate(dol_now())."')";
@@ -441,6 +474,24 @@ class ShippingPriceImporter
         $value = $sheet->getCellByColumnAndRow($column, $row)->getValue();
         if ($value instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) return $value->getPlainText();
         return $value;
+    }
+
+    public static function loadingPorts()
+    {
+        return array('Guangzhou','Shenzhen','Shanghai','Ningbo','Tianjin','Qingdao','Lianyungang');
+    }
+
+    private static function explicitOrigin(array $fields, $row, $date)
+    {
+        $line = strtoupper($fields[2]);
+        if (!in_array($fields[1], self::loadingPorts(), true) || $fields[3] === '' || $line === 'UNKNOWN'
+            || !preg_match('~^[A-Z0-9][A-Z0-9 ./&-]{0,79}$~D', $line) || $fields[14] !== $date) {
+            throw new RuntimeException('Check POL, shipping line, POD and effective date at row '.$row);
+        }
+        foreach (array(3=>160,4=>512,8=>200,9=>160,10=>160,11=>128,12=>128) as $col=>$limit) {
+            if (mb_strlen($fields[$col]) > $limit) throw new RuntimeException('Field too long at row '.$row.', column '.$col);
+        }
+        return array('pol'=>$fields[1], 'line'=>$line, 'region'=>$fields[11]);
     }
 
     private function parseOrigin($raw)
