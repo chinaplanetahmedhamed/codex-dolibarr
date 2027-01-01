@@ -116,3 +116,7 @@ Owner Ahmed Hamed; Codex. [Integrated verification and held release gate](docs/M
 ## M152 and M153 customer credit and account activity, 2026-12-23
 
 Ahmed Hamed, Codex. [Invoice settlement, movement history and net due](docs/MISSIONS/M153_CUSTOMER_ACTIVITY.md). Scoped source verified locally. Hosted acceptance tracked separately.
+
+## M157 shipment REST writes, 2027-01-02
+
+Ahmed Hamed, Codex. [Logistics REST for China Planet Ops](docs/MISSIONS/M157_LOGISTICS_REST.md). Local verification and guarded Live release. Backup excluded.

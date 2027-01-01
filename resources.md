@@ -170,3 +170,7 @@ The shared invoice reference and View details links open `custom/chinaplanetcust
 ### M153 Customer Center, 2026-12-23
 
 [Customer account release](docs/MISSIONS/M153_CUSTOMER_ACTIVITY.md) in custom/chinaplanetcustomercenter. Includes M152 credit handling, approved activity, clearing and customer net due. Verified locally. No data migrations or feature switch changes.
+
+### M157 Logistics REST, 2027-01-02
+
+[Shipment writes and verification](docs/MISSIONS/M157_LOGISTICS_REST.md) in custom/chinaplanetlogistics/api/class/api_chinaplanetlogistics.class.php for China Planet Ops. Local synthetic checks passed. Backup unchanged by request. Live acceptance tracked in the mission.

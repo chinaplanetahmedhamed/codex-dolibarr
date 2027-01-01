@@ -118,6 +118,11 @@ class ChinaplanetlogisticsApi extends DolibarrApi
             throw new RestException(404, "Shipment '".$id."' was not found");
         }
 
+        return $this->shipmentDetails($shipment);
+    }
+
+    private function shipmentDetails($shipment)
+    {
         return array(
             'id' => (string) $shipment->id,
             'ref' => (string) $shipment->ref,
@@ -140,6 +145,228 @@ class ChinaplanetlogisticsApi extends DolibarrApi
             'notes' => (string) $shipment->notes,
             'customer_note' => (string) $shipment->customer_note,
         );
+    }
+
+    /**
+     * Partially update a shipment. Email is opt-in, after a published status change.
+     *
+     * @param string $id Shipment rowid or reference
+     * @param array $request_data Shipment fields, audit metadata and optional send_status_email (0 or 1)
+     * @return array Saved shipment with status_changed (from/to or null)
+     *
+     * @url PUT shipments/{id}
+     */
+    public function updateShipment($id, $request_data = null)
+    {
+        $user = DolibarrApiAccess::$user;
+        if (!$user || !empty($user->socid) || (!$user->hasRight('chinaplanetlogistics', 'write') && empty($user->admin))) {
+            throw new RestException(403, 'Permission denied: write access required to update logistics shipments');
+        }
+
+        $fields = $this->shipmentFields($request_data, false);
+        $sendEmail = !empty($fields['send_status_email']);
+        unset($fields['send_status_email']);
+        $manualRef = $fields['manual_ref'] ?? null;
+        $shipment = new ChinaPlanetLogistics($this->db);
+        $entity = $this->shipmentEntity();
+        $id = trim((string) $id);
+        $byId = ctype_digit($id);
+        $where = $byId ? 'rowid='.(int) $id : "ref='".$this->db->escape($id)."'";
+
+        // The model writes a full row. Lock before hydrating it, including on ref lookups.
+        if (!$this->db->begin()) throw new RestException(500, 'Could not start shipment update');
+        try {
+            $lock = $this->db->query("SELECT rowid FROM ".MAIN_DB_PREFIX."chinaplanetlogistics WHERE entity=".$entity." AND ".$where." FOR UPDATE");
+            if (!$lock) throw new RestException(500, 'Could not lock shipment');
+            $row = $this->db->fetch_object($lock);
+            if (!$row) throw new RestException(404, 'Shipment not found');
+            $result = $byId ? $shipment->fetch((int) $id) : $shipment->fetch(0, $id);
+            if ($result < 0) throw new RestException(500, 'Could not load shipment');
+            if (!$result || (int) $shipment->id !== (int) $row->rowid) throw new RestException(404, 'Shipment not found');
+            foreach ($fields as $key => $value) $shipment->$key = $value;
+            if ($shipment->update($user, 0, $manualRef) <= 0) throw new RestException(500, 'Shipment update failed');
+            $change = $shipment->last_status_change;
+            $saved = $this->savedShipment($shipment->id);
+            if (!$this->db->commit()) throw new RestException(500, 'Could not commit shipment update');
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+
+        $response = $this->shipmentDetails($saved);
+        $response['status_changed'] = $change;
+        $response['freetime_days'] = (int) $saved->freetime_days;
+        $response['freetime_start'] = $saved->freetime_start;
+        $response['freetime_end'] = $saved->freetime_end;
+        $response['customer_visible'] = (int) $saved->customer_visible;
+        if ($sendEmail) $response['status_email'] = $this->shipmentStatusEmail($shipment, $user);
+        return $response;
+    }
+
+    /**
+     * Alias with a distinct Swagger operation ID for partial updates.
+     *
+     * @param string $id Shipment rowid or reference
+     * @param array $request_data Shipment fields and audit metadata
+     * @return array Saved shipment with status change information
+     *
+     * @url PATCH shipments/{id}
+     */
+    public function patchShipment($id, $request_data = null)
+    {
+        return $this->updateShipment($id, $request_data);
+    }
+
+    /**
+     * Create an audited shipment for an active customer.
+     *
+     * @param array $request_data Required fk_soc, optional shipment fields and audit metadata
+     * @return array Saved shipment details
+     *
+     * @url POST shipments
+     */
+    public function createShipment($request_data = null)
+    {
+        $user = DolibarrApiAccess::$user;
+        if (!$user || !empty($user->socid) || (!$user->hasRight('chinaplanetlogistics', 'write') && empty($user->admin))) {
+            throw new RestException(403, 'Permission denied: write access required to create logistics shipments');
+        }
+
+        $fields = $this->shipmentFields($request_data, true);
+        if (empty($fields['fk_soc'])) throw new RestException(400, 'fk_soc is required');
+        $entity = $this->shipmentEntity();
+        $shipment = new ChinaPlanetLogistics($this->db);
+        $fields += array('ref'=>'AUTO', 'container_type'=>'40HQ', 'nb_containers'=>1, 'fk_statut'=>0, 'customer_visible'=>1);
+        foreach ($fields as $key => $value) $shipment->$key = $value;
+
+        if (!$this->db->begin()) throw new RestException(500, 'Could not start shipment creation');
+        try {
+            $sql = 'SELECT rowid FROM '.MAIN_DB_PREFIX.'societe WHERE rowid='.$shipment->fk_soc.' AND entity='.$entity.' AND status=1 AND client IN (1,3) FOR UPDATE';
+            $customer = $this->db->query($sql);
+            if (!$customer) throw new RestException(500, 'Could not verify customer');
+            if (!$this->db->fetch_object($customer)) throw new RestException(400, 'Invalid shipment customer');
+            if (!empty($shipment->fk_project)) {
+                $sql = 'SELECT rowid FROM '.MAIN_DB_PREFIX.'projet WHERE rowid='.$shipment->fk_project.' AND entity='.$entity.' AND fk_soc='.$shipment->fk_soc.' FOR UPDATE';
+                $project = $this->db->query($sql);
+                if (!$project) throw new RestException(500, 'Could not verify project');
+                if (!$this->db->fetch_object($project)) throw new RestException(400, 'Invalid project for shipment customer');
+            }
+            $id = $shipment->create($user);
+            if ($id <= 0) throw new RestException(500, 'Shipment creation failed');
+            $saved = $this->savedShipment($id);
+            if (!$this->db->commit()) throw new RestException(500, 'Could not commit shipment creation');
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+        return $this->shipmentDetails($saved);
+    }
+
+    private function shipmentEntity()
+    {
+        global $conf;
+        $entity = (int) ($conf->entity ?? 0);
+        if ($entity <= 0) throw new RestException(500, 'Active entity is unavailable');
+        return $entity;
+    }
+
+    private function savedShipment($id)
+    {
+        $saved = new ChinaPlanetLogistics($this->db);
+        if ($saved->fetch((int) $id) <= 0) throw new RestException(500, 'Could not reload shipment');
+        return $saved;
+    }
+
+    // As in card.php, a mail warning never turns an already committed write into a failed request.
+    private function shipmentStatusEmail($shipment, $user)
+    {
+        try {
+            if (empty($user->admin) && getDolGlobalString('MAIN_USE_ADVANCED_PERMS') && !$user->hasRight('expedition', 'shipping_advance', 'send')) return 'permission_denied';
+            if (empty($shipment->audit_customer_visible)) return 'not_public';
+            $change = $shipment->last_status_change;
+            if (!$change) return 'unchanged';
+            require_once DOL_DOCUMENT_ROOT.'/custom/chinaplanetlogistics/class/ShipmentStatusEmailService.class.php';
+            $service = new ShipmentStatusEmailService($this->db);
+            $result = $service->send($shipment, $change['from'], $change['to'], $shipment->audit_reason_public, $user);
+            return !empty($result['history_recorded']) ? 'sent' : 'sent_without_history';
+        } catch (Throwable $e) {
+            dol_syslog('Shipment status email failed for shipment '.(int) $shipment->id, LOG_ERR);
+            return 'failed';
+        }
+    }
+
+    private function shipmentFields($data, $creating)
+    {
+        if ($data === null || $data === array()) {
+            $data = json_decode(file_get_contents('php://input'), true);
+        }
+        if (!is_array($data) || !$data) throw new RestException(400, 'A JSON object with shipment fields is required');
+
+        $aliases = array('status'=>'fk_statut', 'origin_port'=>'port_loading', 'destination_port'=>'port_destination');
+        $limits = array(
+            'manual_ref'=>100, 'container_no'=>50, 'container_type'=>20, 'booking_no'=>50, 'bl_no'=>50,
+            'shipping_line'=>100, 'vessel_name'=>100, 'voyage_no'=>50, 'port_loading'=>100,
+            'port_destination'=>100, 'notes'=>65535, 'customer_note'=>65535, 'audit_reason_public'=>1000,
+        );
+        $ranges = array('nb_containers'=>array(1,9999), 'freetime_days'=>array(0,2147483647),
+            'customer_visible'=>array(0,1), 'audit_customer_visible'=>array(0,1));
+        if ($creating) {
+            $limits['ref'] = 30;
+            $ranges['fk_soc'] = array(1,2147483647);
+            $ranges['fk_project'] = array(0,2147483647);
+        } else {
+            $ranges['send_status_email'] = array(0,1);
+        }
+
+        $fields = array();
+        foreach ($data as $key => $value) {
+            $field = $aliases[$key] ?? $key;
+            if (array_key_exists($field, $fields)) throw new RestException(400, 'Conflicting shipment field aliases');
+            if ($field === 'fk_statut') {
+                $value = $this->shipmentInteger($value, 'status', 0, 2147483647);
+                // cpl_status_milestone() falls back to inquiry for unknown codes.
+                if (!in_array($value, array(0,1,8,9,2,3,4,5,6,7), true)) throw new RestException(400, 'Invalid status');
+            } elseif (isset($ranges[$field])) {
+                $value = $this->shipmentInteger($value, $field, $ranges[$field][0], $ranges[$field][1]);
+            } elseif (in_array($field, array('date_etd','date_atd','date_eta','date_ata'), true)) {
+                $value = $this->shipmentDate($value, $field);
+            } elseif ($field === 'audit_source_type') {
+                if (!is_string($value) || !isset(cpl_public_source_types()[$value])) throw new RestException(400, 'Invalid audit_source_type');
+            } elseif (isset($limits[$field])) {
+                if (!is_string($value) || strpos($value, "\0") !== false || strip_tags($value) !== $value) {
+                    throw new RestException(400, 'Plain text required for '.$field);
+                }
+                $value = trim($value);
+                if (mb_strlen($value, 'UTF-8') > $limits[$field] || strlen($value) > 65535) throw new RestException(400, 'Value too long for '.$field);
+                if ($field === 'ref' && ($value === '' || $value === '0')) throw new RestException(400, 'Invalid ref');
+            } else {
+                throw new RestException(400, 'Unsupported or read-only shipment field');
+            }
+            $fields[$field] = $value;
+        }
+        if (!array_diff_key($fields, array_flip(array('audit_source_type','audit_reason_public','audit_customer_visible','send_status_email')))) {
+            throw new RestException(400, 'No shipment fields provided');
+        }
+        return $fields + array('audit_source_type'=>'manual_team', 'audit_customer_visible'=>1);
+    }
+
+    private function shipmentInteger($value, $field, $min, $max)
+    {
+        if ((!is_int($value) && !(is_string($value) && preg_match('/^(?:0|[1-9][0-9]*)$/D', $value)))
+            || $value < $min || $value > $max) {
+            throw new RestException(400, 'Invalid '.$field);
+        }
+        return (int) $value;
+    }
+
+    private function shipmentDate($value, $field)
+    {
+        if ($value === '') return null;
+        if (is_string($value) && preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $value, $parts)) {
+            if ((int) $parts[1] < 1970 || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) throw new RestException(400, 'Invalid '.$field);
+            $value = dol_mktime(0, 0, 0, (int) $parts[2], (int) $parts[3], (int) $parts[1]);
+        }
+        return $this->shipmentInteger($value, $field, 1, 253402300799);
     }
 
     /**
