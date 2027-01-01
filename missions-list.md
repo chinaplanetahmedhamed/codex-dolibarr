@@ -119,4 +119,4 @@ Ahmed Hamed, Codex. [Invoice settlement, movement history and net due](docs/MISS
 
 ## M157 shipment REST writes, 2027-01-02
 
-Ahmed Hamed, Codex. [Logistics REST for China Planet Ops](docs/MISSIONS/M157_LOGISTICS_REST.md). Local verification and guarded Live release. Backup excluded.
+Ahmed Hamed, Codex. [Logistics REST for China Planet Ops](docs/MISSIONS/M157_LOGISTICS_REST.md). Deployed and verified on Live. Backup excluded.
